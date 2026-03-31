@@ -1,0 +1,171 @@
+.query-editor {
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    padding: 12px;
+    border: 1px solid var(--theme-border);
+    border-radius: 0.375rem;
+    background: var(--theme-background);
+    color: var(--theme-text);
+    resize: vertical;
+    min-height: 120px;
+    outline: none;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    -webkit-text-decoration-skip: ink;
+    text-decoration-skip-ink: auto;
+    -webkit-text-decoration-line: none;
+    text-decoration-line: none;
+}
+
+.query-editor:focus {
+    border-color: var(--theme-primary);
+}
+
+.query-editor:empty:before {
+    content: attr(data-placeholder);
+    color: var(--theme-text-secondary);
+    opacity: 0.6;
+}
+
+/* Cypher syntax highlighting with theme colors */
+.query-editor .token.keyword {
+    color: var(--theme-primary);
+    font-weight: bold;
+}
+
+.query-editor .token.string {
+    color: #22c55e;
+    /* green */
+}
+
+.query-editor .token.number {
+    color: #f59e0b;
+    /* amber */
+}
+
+.query-editor .token.comment {
+    color: var(--theme-text-secondary);
+    font-style: italic;
+}
+
+.query-editor .token.variable {
+    color: #8b5cf6;
+    /* purple */
+}
+
+.query-editor .token.function {
+    color: #3b82f6;
+    /* blue */
+}
+
+.query-editor .token.operator {
+    color: var(--theme-text);
+    background: none;
+}
+
+.query-editor .token.entity,
+.query-editor .token.url {
+    background: none;
+}
+
+.query-editor .token.property {
+    color: #ec4899;
+    /* pink */
+}
+
+.query-editor .token.punctuation {
+    color: var(--theme-text);
+}
+
+/* Dark mode adjustments */
+.dark .query-editor .token.string {
+    color: #4ade80;
+}
+
+.dark .query-editor .token.number {
+    color: #fbbf24;
+}
+
+.dark .query-editor .token.variable {
+    color: #a78bfa;
+}
+
+.dark .query-editor .token.function {
+    color: #60a5fa;
+}
+
+.dark .query-editor .token.property {
+    color: #f472b6;
+}
+
+/* Autocomplete container */
+.query-editor-container {
+    position: relative;
+    width: 100%;
+}
+
+/* Autocomplete dropdown */
+.autocomplete-menu {
+    position: absolute;
+    z-index: 1000;
+    background: var(--theme-background);
+    border: 1px solid var(--theme-border);
+    border-radius: 0.375rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    max-height: 200px;
+    overflow-y: auto;
+    min-width: 180px;
+    padding: 4px 0;
+}
+
+.dark .autocomplete-menu {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.autocomplete-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 0.8rem;
+    color: var(--theme-text);
+}
+
+.autocomplete-item.selected {
+    background-color: color-mix(in srgb, var(--theme-primary) 15%, transparent);
+}
+
+.autocomplete-item:hover {
+    background-color: color-mix(in srgb, var(--theme-primary) 10%, transparent);
+}
+
+.autocomplete-text {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.autocomplete-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    color: #fff;
+}
+
+.autocomplete-badge-label { background-color: #4C8BF5; }
+.autocomplete-badge-reltype { background-color: #E94E77; }
+.autocomplete-badge-property { background-color: #ec4899; }
+.autocomplete-badge-keyword { background-color: #7c3aed; }
+.autocomplete-badge-function { background-color: #3b82f6; }

@@ -1,0 +1,65 @@
+/* Dashboard-specific Neo4j Design Library button overrides */
+
+/* Dashboard layout classes */
+.dashboard-container {
+    background-color: var(--theme-background-light);
+}
+
+.dashboard-header {
+    background-color: var(--theme-background);
+    border-color: var(--theme-border);
+}
+
+.dashboard-title {
+    color: #406fb5;
+}
+
+.dashboard-user-info {
+    background-color: var(--theme-background-light);
+    color: var(--theme-text-secondary);
+}
+
+/* Ensure OutlinedButton colors are properly prioritized in Dashboard */
+.n-button--outlined,
+.n-outlined-button,
+.dashboard-logout-btn {
+    color: var(--theme-danger) !important;
+    border: 1px solid var(--theme-danger) !important;
+}
+
+.n-button--outlined:hover,
+.n-outlined-button:hover,
+.dashboard-logout-btn:hover {
+    background-color: var(--theme-primary) !important;
+    color: white !important;
+    border-color: var(--theme-primary) !important;
+}
+
+.n-button--outlined:focus,
+.n-outlined-button:focus,
+.dashboard-logout-btn:focus {
+    outline-color: var(--theme-primary) !important;
+    box-shadow: 0 0 0 2px rgba(64, 111, 181, 0.2) !important;
+}
+
+.n-button--outlined:active,
+.n-outlined-button:active,
+.dashboard-logout-btn:active {
+    background-color: var(--theme-primary) !important;
+    color: white !important;
+}
+
+/* Ensure proper contrast in dark mode */
+.dark .n-button--outlined,
+.dark .n-outlined-button,
+.dark .dashboard-logout-btn {
+    color: var(--theme-danger) !important;
+    border-color: var(--theme-danger) !important;
+}
+
+.dark .n-button--outlined:hover,
+.dark .n-outlined-button:hover,
+.dark .dashboard-logout-btn:hover {
+    background-color: var(--theme-primary) !important;
+    color: white !important;
+}

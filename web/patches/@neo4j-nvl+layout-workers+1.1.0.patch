@@ -1,0 +1,54 @@
+diff --git a/node_modules/@neo4j-nvl/layout-workers/lib/hierarchical-layout/dagre-layout-impl.js b/node_modules/@neo4j-nvl/layout-workers/lib/hierarchical-layout/dagre-layout-impl.js
+index d321cbd..fa65cfc 100644
+--- a/node_modules/@neo4j-nvl/layout-workers/lib/hierarchical-layout/dagre-layout-impl.js
++++ b/node_modules/@neo4j-nvl/layout-workers/lib/hierarchical-layout/dagre-layout-impl.js
+@@ -56,18 +56,37 @@ const getGraphDimensions = (g) => {
+         yOffset: minCenterY - minY
+     };
+ };
+-const createGraph = (pixelRatio) => {
++const createGraph = (pixelRatio, rels) => {
+     // Create a new directed graph
+     const g = new dagre.graphlib.Graph();
+     // Set an object for the graph label
+     g.setGraph({});
+     // Default to assigning a new object as a label for each new edge.
+     g.setDefaultEdgeLabel(() => ({}));
++    // Compute dynamic ranksep based on longest relationship caption
++    // and max number of parallel edges between any node pair
++    let maxCaptionLen = 0;
++    let maxParallelEdges = 1;
++    if (rels) {
++        const edgeCounts = {};
++        for (const r of rels) {
++            const cap = r.caption || '';
++            if (cap.length > maxCaptionLen) maxCaptionLen = cap.length;
++            const pairKey = [r.from, r.to].sort().join('|');
++            edgeCounts[pairKey] = (edgeCounts[pairKey] || 0) + 1;
++        }
++        for (const k in edgeCounts) {
++            if (edgeCounts[k] > maxParallelEdges) maxParallelEdges = edgeCounts[k];
++        }
++    }
++    // Angled parallel edges need more space; scale by sqrt of parallel count
++    const parallelMultiplier = 1 + (maxParallelEdges - 1) * 0.5;
++    const dynamicRankSep = Math.max(150, maxCaptionLen * 8) * parallelMultiplier * pixelRatio;
+     // Configuration https://github.com/dagrejs/dagre/wiki#configuring-the-layout
+     // Number of pixels that separate nodes horizontally in the layout.
+-    g.graph().nodesep = 75 * pixelRatio;
++    g.graph().nodesep = 150 * pixelRatio;
+     // Number of pixels between each rank in the layout.
+-    g.graph().ranksep = 75 * pixelRatio;
++    g.graph().ranksep = dynamicRankSep;
+     return g;
+ };
+ const findParentForEdges = (id, connectedNodes, layoutGraph) => {
+@@ -159,7 +178,7 @@ const mergeStraightPoints = (points) => {
+     return mergedPoints;
+ };
+ export const layout = (nodes, nodeIds, idToPosition, rels, direction, packing, pixelRatio = 1) => {
+-    const g = createGraph(pixelRatio);
++    const g = createGraph(pixelRatio, rels);
+     const parents = {};
+     const positionSum = { x: 0, y: 0 };
+     const numNodes = nodes.length;

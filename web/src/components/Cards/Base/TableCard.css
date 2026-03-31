@@ -1,0 +1,217 @@
+/* Table card styling compatible with Tailwind v4 */
+
+/* Filter dropdown styling */
+.filter-dropdown {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    animation: fadeIn 0.15s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Filter button styling */
+.filter-button {
+    transition: all 0.2s ease;
+}
+
+.filter-button:hover {
+    transform: scale(1.05);
+}
+
+/* Custom styles for resizable table columns */
+.table-fixed {
+    table-layout: fixed;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Make table head and body work with flex layout */
+.table-fixed thead {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+}
+
+.table-fixed tbody tr {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+}
+
+/* Auto table layout for transposed view */
+.table-auto {
+    table-layout: auto;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.table-auto thead {
+    display: table;
+    width: 100%;
+    table-layout: auto;
+}
+
+.table-auto tbody {
+    display: block;
+    flex: 1;
+    overflow-y: auto;
+    width: 100%;
+}
+
+.table-auto tbody tr {
+    display: table;
+    width: 100%;
+    table-layout: auto;
+}
+
+/* Prevent text selection during resize */
+.resizing {
+    user-select: none;
+    cursor: col-resize;
+}
+
+/* Resize handle hover effect with theme variables */
+.resize-handle:hover {
+    background-color: var(--theme-primary);
+    opacity: 0.8;
+}
+
+/* Smooth transitions for resize effects */
+.table-fixed th,
+.table-fixed td {
+    transition: width 0.1s ease, background-color 0.2s ease;
+    border-color: var(--theme-border);
+    border-right: 1px solid var(--theme-border);
+}
+
+/* Remove border from last column to avoid double border with table edge */
+.table-fixed th:last-child,
+.table-fixed td:last-child {
+    border-right: none;
+}
+
+/* Table header styling for better theme support */
+.table-fixed th {
+    background-color: var(--theme-background-light);
+    color: var(--theme-text);
+    border-bottom: 2px solid var(--theme-border);
+}
+
+/* Table cell styling */
+.table-fixed td {
+    background-color: inherit;
+    color: var(--theme-text);
+}
+
+/* Filter elements styling for theme compatibility */
+.table-fixed th select,
+.table-fixed th input[type="text"] {
+    background-color: var(--theme-background);
+    border-color: var(--theme-border);
+    color: var(--theme-text);
+}
+
+.table-fixed th select:focus,
+.table-fixed th input[type="text"]:focus {
+    outline: none;
+    border-color: var(--theme-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-primary) 20%, transparent);
+}
+
+.table-fixed th select option {
+    background-color: var(--theme-background);
+    color: var(--theme-text);
+}
+
+.table-fixed th input[type="text"]::placeholder {
+    color: var(--theme-text-secondary);
+}
+
+/* Table striping using CSS variables for theme compatibility */
+.table-striped tr:nth-child(even) {
+    background-color: var(--theme-background-light);
+}
+
+.table-striped tr:nth-child(odd) {
+    background-color: var(--theme-background);
+}
+
+.table-striped tr:hover {
+    background-color: color-mix(in srgb, var(--theme-background-light) 80%, var(--theme-primary) 20%) !important;
+}
+
+/* Pagination controls styling with theme support */
+.pagination-controls {
+    flex-shrink: 0;
+    background-color: var(--theme-border);
+    border-color: var(--theme-border);
+}
+
+/* Pagination button styling */
+.pagination-controls button {
+    background-color: var(--theme-border);
+    border-color: var(--theme-border);
+    color: var(--theme-text);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.375rem;
+}
+
+.pagination-controls button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Select elements in pagination */
+.pagination-controls select {
+    background-color: var(--theme-border);
+    border-color: var(--theme-border);
+    color: var(--theme-text);
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+}
+
+.pagination-controls select:focus {
+    outline: none;
+    border-color: var(--theme-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-primary) 20%, transparent);
+}
+
+/* General button styling for table card buttons */
+button {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Clear filter button styling */
+.table-fixed th button {
+    background-color: transparent;
+    border: none;
+    color: var(--theme-text-secondary);
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.table-fixed th button:hover {
+    background-color: var(--theme-background-light);
+    color: var(--theme-text);
+}
+
+/* Ensure pagination doesn't interfere with table layout */
+.table-container {
+    min-height: 0;
+    flex: 1;
+}

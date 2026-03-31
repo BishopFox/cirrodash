@@ -1,0 +1,54 @@
+/* Override NDL TextInput styles to blend with form background */
+.login-form .ndl-text-input {
+  background-color: var(--theme-background) !important;
+  color: var(--theme-text) !important;
+  text-align: left !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+
+.login-form .ndl-label-text {
+  color: var(--theme-text) !important;
+}
+
+.login-form .ndl-select label {
+  color: var(--theme-text) !important;
+}
+
+/* .login-form .ndl-text-input input {
+  background-color: var(--theme-background) !important;
+  border-radius: 1px !important;
+  color: var(--theme-text) !important;
+  text-align: left !important;
+  padding: 2px;
+  width: 100% !important;
+} */
+
+/* .login-form .ndl-text-input input:focus {
+  background-color: var(--theme-background) !important;
+  border-radius: 1px !important;
+  outline: none !important;
+  box-shadow: none !important;
+} */
+
+.login-form .ndl-text-input input::placeholder {
+  color: var(--theme-text-secondary) !important;
+}
+
+/* Style for select dropdown to match theme */
+.login-form select {
+  background-color: var(--theme-background) !important;
+  border: 1px solid var(--theme-border) !important;
+  color: var(--theme-text) !important;
+}
+
+.login-form select:focus {
+  outline: none !important;
+  border-color: var(--theme-primary) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-primary) 20%, transparent) !important;
+}
+
+.login-form select option {
+  background-color: var(--theme-background) !important;
+  color: var(--theme-text) !important;
+}

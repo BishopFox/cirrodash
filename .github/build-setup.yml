@@ -1,0 +1,17 @@
+# Do not put this in workflows folder
+- name: Setup Node
+  uses: actions/setup-node@v4
+  with:
+    node-version: 24
+    cache: npm
+    cache-dependency-path: web/package-lock.json
+
+- name: Install web deps
+  run: |
+    cd web
+    npm ci
+
+- name: Build web
+  run: |
+    cd web
+    npm run build

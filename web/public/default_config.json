@@ -1,0 +1,421 @@
+{
+  "tabs": [
+    {
+      "id": "91add725-79cc-4b71-b7ab-077238f9298a",
+      "name": "Graph Summary",
+      "cards": [
+        {
+          "id": "abe200c3-2ea1-47d7-a09b-4ad6e13705f3",
+          "title": "Number of Nodes",
+          "query": "MATCH (n) RETURN COUNT (n)",
+          "type": "count",
+          "help": "# Number of Nodes\n\n## Overview\nDisplays the total count of all nodes in the Neo4j database. This provides a quick health check that data has been ingested and gives a sense of the overall size of the environment being analyzed.\n\n## Data Source\nCounts every node in the database regardless of label, using `MATCH (n) RETURN COUNT(n)`.\n\n## What to Look For\n- **Baseline comparison**: Compare against previous scans to detect unexpected growth or data loss.\n- **Empty database**: A count of zero indicates that data ingestion may have failed.\n"
+        },
+        {
+          "id": "1716c530-561f-438d-a0e7-0a1d04ddffea",
+          "title": "Number of Edges",
+          "query": "MATCH ()-[r]->() RETURN DISTINCT COUNT(r)",
+          "type": "count",
+          "help": "# Number of Edges\n\n## Overview\nDisplays the total count of all relationships (edges) in the Neo4j database. Together with the node count, this gives an overview of the graph's density and the complexity of the environment.\n\n## Data Source\nCounts every directed relationship in the database using `MATCH ()-[r]->() RETURN DISTINCT COUNT(r)`.\n\n## What to Look For\n- **Graph density**: A high edge-to-node ratio suggests a densely connected environment with many permissions, memberships, and associations.\n- **Baseline comparison**: Significant changes between scans may indicate new role assignments, group memberships, or configuration drift.\n"
+        }
+      ]
+    },
+    {
+      "id": "421ac097-b40d-413b-af25-2a29c2314a04",
+      "name": "Organizations",
+      "cards": [
+        {
+          "id": "faad8c2f-9900-4fa3-be65-3d1a135f9a56",
+          "title": "Organizations",
+          "query": "MATCH (org:GraphOrg)-[:ASSOCIATED_WITH]->(tenant:Tenant)\nRETURN \n  org.displayName AS OrganizationName,\n  org.tenantType AS TenantType,\n  tenant.tenantId AS TenantId,\n  tenant.countryCode AS CountryCode,\n  org.onPremisesSyncEnabled AS SyncEnabled,\n  org.onPremisesLastSyncDateTime AS LastSyncDate",
+          "type": "table",
+          "help": "# Organizations\n\n## Overview\nLists all Microsoft Entra ID (Azure AD) organization objects and their associated tenants. This is the starting point for understanding the scope of the environment—how many tenants exist and their basic configuration.\n\n## Data Source\nQueries `GraphOrg` nodes linked to `Tenant` nodes via the `ASSOCIATED_WITH` relationship.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **OrganizationName** | Display name of the organization |\n| **TenantType** | Type of tenant (e.g., AAD, AAD B2C) |\n| **TenantId** | Unique identifier (GUID) of the tenant |\n| **CountryCode** | Country/region code for the tenant |\n| **SyncEnabled** | Whether on-premises directory sync (Azure AD Connect) is enabled |\n| **LastSyncDate** | Timestamp of the most recent directory synchronization |\n\n## Security Relevance\n- **On-premises sync**: If `SyncEnabled` is true, the organization has a hybrid identity setup. Compromising the on-premises AD could lead to cloud compromise.\n- **Stale sync**: A `LastSyncDate` far in the past may indicate a broken sync pipeline or an abandoned hybrid configuration.\n- **Multi-tenant scope**: Multiple organizations may indicate a complex environment requiring cross-tenant security review.\n",
+          "isTransposed": false
+        },
+        {
+          "id": "474f39c6-44a0-42fb-9efe-ada959ccf80e",
+          "title": "Organization Domains",
+          "query": "MATCH (org:GraphOrg)-[:VERIFIED_DOMAIN]->(domain:VerifiedDomain)\nRETURN \n  org.displayName AS OrganizationName,\n  org.id AS TenantId,\n  domain.name AS DomainName,\n  domain.isDefault AS IsDefault,\n  domain.isInitial AS IsInitial,\n  domain.type AS DomainType\nORDER BY org.displayName, domain.isDefault DESC",
+          "type": "table",
+          "help": "# Organization Domains\n\n## Overview\nLists all verified domains associated with each organization. Verified domains are the DNS domains that have been proven to be owned by the tenant and can be used for user principal names, email addresses, and federation.\n\n## Data Source\nQueries `GraphOrg` nodes linked to `VerifiedDomain` nodes via the `VERIFIED_DOMAIN` relationship.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **OrganizationName** | Display name of the organization |\n| **TenantId** | Unique identifier of the organization |\n| **DomainName** | The verified domain name (e.g., contoso.com) |\n| **IsDefault** | Whether this is the default domain for the tenant |\n| **IsInitial** | Whether this is the initial `.onmicrosoft.com` domain |\n| **DomainType** | The domain type (e.g., Managed, Federated) |\n\n## Security Relevance\n- **Federated domains**: Domains with `DomainType` = \"Federated\" rely on external identity providers. Misconfigured federation can allow token forging attacks (e.g., Golden SAML).\n- **Unrecognized domains**: Review for unexpected or suspicious domains that could indicate a domain takeover or unauthorized tenant configuration.\n- **Default domain**: The default domain is used for new user accounts; ensure it aligns with organizational expectations.\n",
+          "isTransposed": false
+        },
+        {
+          "id": "0917c49e-5017-4b7f-87d9-71d74ef5d45e",
+          "title": "Authorization Policies",
+          "query": "MATCH (o:GraphOrg)-[:HAS_POLICY]->(p:GraphPolicy{policyType:\"authorizationpolicy\"})\nRETURN\n  o.id AS OrgId,\n  o.displayName AS OrgName,\n  p.allowEmailVerifiedUsersToJoinOrganization AS allowEmailVerifiedUsersToJoinOrganization,\n  p.allowInvitesFrom AS allowInvitesFrom,\n  p.allowUserConsentForRiskyApps AS allowUserConsentForRiskyApps,\n  p.allowedToSignUpEmailBasedSubscriptions AS allowedToSignUpEmailBasedSubscriptions,\n  p.allowedToUseSSPR AS allowedToUseSSPR,\n  p.blockMsolPowerShell AS blockMsolPowerShell,\n  p.allowedToCreateApps AS allowedToCreateApps,\n  p.allowedToCreateSecurityGroups AS allowedToCreateSecurityGroups,\n  p.allowedToCreateTenants AS allowedToCreateTenants,\n  p.allowedToReadBitlockerKeysForOwnedDevice AS allowedToReadBitlockerKeysForOwnedDevice,\n  p.allowedToReadOtherUsers AS allowedToReadOtherUsers",
+          "type": "table",
+          "isTransposed": true,
+          "help": "# Authorization Policies\n\n## Overview\nDisplays the Entra ID authorization policy settings for each organization. These policies control tenant-wide defaults for user capabilities, self-service features, and guest access—all of which have significant security implications.\n\n## Data Source\nQueries `GraphOrg` nodes linked to `GraphPolicy` nodes (filtered to `authorizationpolicy` type) via the `HAS_POLICY` relationship.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **OrgId** | Tenant identifier |\n| **OrgName** | Organization display name |\n| **allowEmailVerifiedUsersToJoinOrganization** | Whether email-verified users can self-join |\n| **allowInvitesFrom** | Who can send guest invitations (e.g., everyone, admins only) |\n| **allowUserConsentForRiskyApps** | Whether users can consent to apps flagged as risky |\n| **allowedToSignUpEmailBasedSubscriptions** | Whether email-based subscription signup is allowed |\n| **allowedToUseSSPR** | Whether self-service password reset is enabled |\n| **blockMsolPowerShell** | Whether legacy MSOL PowerShell module is blocked |\n| **allowedToCreateApps** | Whether non-admin users can register applications |\n| **allowedToCreateSecurityGroups** | Whether non-admin users can create security groups |\n| **allowedToCreateTenants** | Whether non-admin users can create new tenants |\n| **allowedToReadBitlockerKeysForOwnedDevice** | Whether users can read their own BitLocker keys |\n| **allowedToReadOtherUsers** | Whether users can read other users' profiles |\n\n## Security Relevance\n- **allowUserConsentForRiskyApps**: Should typically be `false`. Allowing user consent to risky apps is a common vector for OAuth phishing (illicit consent grant attacks).\n- **allowedToCreateApps**: If `true`, any user can register applications, which can be abused to create service principals with excessive permissions.\n- **blockMsolPowerShell**: Should be `true` for most tenants. Legacy PowerShell access can bypass Conditional Access policies.\n- **allowInvitesFrom**: Restrictive settings reduce the risk of unauthorized guest accounts.\n- **allowedToCreateTenants**: If `true`, users can create shadow tenants outside organizational control.\n"
+        }
+      ]
+    },
+    {
+      "id": "87ffebaf-a7fd-4228-8d53-3adfaa6f8f3c",
+      "name": "Entra Admins",
+      "cards": [
+        {
+          "id": "b3be9f09-5528-499f-9c50-503e0d00086d",
+          "title": "Global Administrators",
+          "query": "// 1. Direct Role Assignment\nMATCH (o:GraphObject)-[:HAS_ROLE]->(g:GraphRole)\nWHERE g.displayName = \"Global Administrator\"\nRETURN \n  o.displayName AS MemberName,\n  o.userPrincipalName AS UPN,\n  labels(o)[1] AS Type,\n  null AS GroupName, \n  g.displayName AS RoleName\n\nUNION\n\n// 2. Group-Inherited Role Assignment\nMATCH (o:GraphObject)-[:MEMBER_OF*1..]->(group:GraphObject)-[:HAS_ROLE]->(g:GraphRole)\nWHERE g.displayName = \"Global Administrator\"\nRETURN \n  o.displayName AS MemberName,\n  o.userPrincipalName AS UPN,\n  labels(o)[1] AS Type,\n  group.displayName AS GroupName, \n  g.displayName AS RoleName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Global Administrators\n\n## Overview\nLists all principals (users, groups, service principals) that hold the **Global Administrator** role—the most powerful role in Entra ID. This includes both direct role assignments and indirect assignments inherited through group membership.\n\n## Data Source\nQueries `GraphObject` nodes with direct `HAS_ROLE` relationships to a `GraphRole` node named \"Global Administrator\", as well as objects that inherit the role through `MEMBER_OF` chains to groups with the role.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **MemberName** | Display name of the principal |\n| **UPN** | User Principal Name (for user objects) |\n| **Type** | Object type (e.g., GraphUser, GraphGroup, GraphServicePrincipal) |\n| **GroupName** | If inherited, the name of the group that holds the role |\n| **RoleName** | Always \"Global Administrator\" |\n\n## Security Relevance\n- **Minimize global admins**: Microsoft recommends fewer than 5 Global Administrators per tenant. More than that increases the attack surface.\n- **Service principals as GA**: Service principals with Global Administrator rights are high-value targets—their credentials (secrets/certificates) can be extracted and used without MFA.\n- **Group-inherited roles**: Nested group membership can obscure who actually has admin access. Review the GroupName column for unexpected inheritance paths.\n- **Guest accounts**: Guest users with GA rights are a significant risk—they exist in an external tenant and may have weaker security controls.\n"
+        },
+        {
+          "id": "4b8183b0-4a69-4981-aef9-c836e4cc4b42",
+          "title": "Privileged Administrator Roles",
+          "query": "// 1. Direct Role Assignment\nMATCH (o:GraphObject)-[:HAS_ROLE]->(g:GraphRole)\nWHERE g.displayName =~ 'Global Administrator|User Administrator|Cloud Application Administrator|Authentication Policy Administrator|Exchange Administrator|Helpdesk Administrator|Privileged Authentication Administrator|Intune Administrator'\nRETURN \n  o.displayName AS MemberName,\n  o.userPrincipalName AS UPN,\n  labels(o)[1] AS Type,\n  null AS GroupName, \n  g.displayName AS RoleName\n\nUNION\n\n// 2. Group-Inherited Role Assignment\nMATCH (o:GraphObject)-[:MEMBER_OF*..]->(group:GraphGroup)-[:HAS_ROLE]->(g:GraphRole)\nWHERE g.displayName =~ 'Global Administrator|User Administrator|Cloud Application Administrator|Authentication Policy Administrator|Exchange Administrator|Helpdesk Administrator|Privileged Authentication Administrator|Intune Administrator'\nRETURN \n  o.displayName AS MemberName,\n  o.userPrincipalName AS UPN,\n  labels(o)[1] AS Type,\n  group.displayName AS GroupName, \n  g.displayName AS RoleName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Privileged Administrator Roles\n\n## Overview\nLists all principals assigned to Microsoft's designated **privileged administrator roles**. These roles can modify security-sensitive configurations, reset passwords, or manage other admin accounts, making them high-value targets.\n\n## Data Source\nQueries direct and group-inherited role assignments for: Global Administrator, User Administrator, Cloud Application Administrator, Authentication Policy Administrator, Exchange Administrator, Helpdesk Administrator, Privileged Authentication Administrator, and Intune Administrator.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **MemberName** | Display name of the principal |\n| **UPN** | User Principal Name (for user objects) |\n| **Type** | Object type (e.g., GraphUser, GraphServicePrincipal) |\n| **GroupName** | If inherited via a group, the group's name |\n| **RoleName** | The specific privileged role assigned |\n\n## Security Relevance\n- **Password reset abuse**: User Administrator and Helpdesk Administrator can reset passwords for non-admin users, enabling account takeover.\n- **Authentication Policy Administrator**: Can modify authentication methods and MFA policies—a path to disabling security controls.\n- **Cloud Application Administrator**: Can manage application credentials, potentially creating backdoor service principals.\n- **Privilege escalation paths**: Review group-inherited assignments for unintended escalation through nested group membership.\n"
+        },
+        {
+          "id": "83c8cc9d-ff13-4876-913a-db3aa5f731de",
+          "title": "Other Entra ID Admins",
+          "query": "// 1. Direct Role Assignment\nMATCH (o:GraphObject)-[:HAS_ROLE]->(g:GraphRole)\nWHERE NOT g.displayName =~ 'Global Administrator|User Administrator|Cloud Application Administrator|Authentication Policy Administrator|Exchange Administrator|Helpdesk Administrator|Privileged Authentication Administrator'\nRETURN \n  o.displayName AS MemberName,\n  o.userPrincipalName AS UPN,\n  labels(o)[1] AS Type,\n  null AS GroupName, \n  g.displayName AS RoleName\n\nUNION\n\n// 2. Group-Inherited Role Assignment\nMATCH (o:GraphObject)-[:MEMBER_OF*..]->(group:GraphGroup)-[:HAS_ROLE]->(g:GraphRole)\nWHERE NOT g.displayName =~ 'Global Administrator|User Administrator|Cloud Application Administrator|Authentication Policy Administrator|Exchange Administrator|Helpdesk Administrator|Privileged Authentication Administrator'\nRETURN \n  o.displayName AS MemberName,\n  o.userPrincipalName AS UPN,\n  labels(o)[1] AS Type,\n  group.displayName AS GroupName, \n  g.displayName AS RoleName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Other Entra ID Admins\n\n## Overview\nLists all principals assigned to Entra ID directory roles **other than** the privileged administrator roles shown in the previous card. These include roles like Security Reader, Reports Reader, Directory Readers, and many others.\n\n## Data Source\nQueries direct and group-inherited role assignments, excluding the privileged set (Global Administrator, User Administrator, Cloud Application Administrator, Authentication Policy Administrator, Exchange Administrator, Helpdesk Administrator, Privileged Authentication Administrator).\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **MemberName** | Display name of the principal |\n| **UPN** | User Principal Name (for user objects) |\n| **Type** | Object type (e.g., GraphUser, GraphServicePrincipal) |\n| **GroupName** | If inherited via a group, the group's name |\n| **RoleName** | The specific directory role assigned |\n\n## Security Relevance\n- **Cumulative risk**: While individual non-privileged roles may seem low-risk, combinations of roles can create unexpected escalation paths.\n- **Security Reader / Security Administrator**: These roles provide visibility into (or control over) security configurations and alerts.\n- **Application-related roles**: Roles like Application Administrator or Application Developer can still create or modify applications and credentials.\n- **Audit trail**: Review for stale or unnecessary role assignments that should be cleaned up per least-privilege principles.\n"
+        }
+      ]
+    },
+    {
+      "id": "707924cf-d2a8-4447-8ddd-6adf909b78cc",
+      "name": "Entra Groups",
+      "cards": [
+        {
+          "id": "f4694e78-f56f-4b9e-849b-bb8502cdaa0d",
+          "title": "Dynamic Groups",
+          "query": "MATCH (n:GraphGroup)\nWHERE n.membershipRule IS NOT NULL\nRETURN \n  n.displayName AS DisplayName, \n  n.membershipRuleProcessingState AS ProcessingState,\n  n.membershipRule CONTAINS \"user.userType\" AS MembershipCheck, \n  n.membershipRule AS Rule",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Dynamic Groups\n\n## Overview\nLists all Entra ID groups that use **dynamic membership rules**. Dynamic groups automatically add or remove members based on user or device attributes, meaning their membership is governed by a query expression rather than manual assignment.\n\n## Data Source\nQueries `GraphGroup` nodes where `membershipRule` is not null.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **DisplayName** | Name of the dynamic group |\n| **ProcessingState** | Whether rule processing is active (\"On\") or paused |\n| **MembershipCheck** | Whether the rule references `user.userType` (used to filter by member vs. guest) |\n| **Rule** | The full dynamic membership rule expression |\n\n## Security Relevance\n- **Overly broad rules**: A poorly written rule (e.g., `user.accountEnabled -eq true`) could grant group membership—and associated permissions—to every enabled user in the tenant.\n- **Guest inclusion**: If `MembershipCheck` is false and the group has permissions, guest users may unintentionally gain access.\n- **Rule manipulation**: An attacker who can modify dynamic group rules can silently add themselves to privileged groups.\n- **Processing state**: Groups with paused processing may have stale membership that doesn't reflect current user attributes.\n"
+        },
+        {
+          "id": "472b9445-1e5d-439d-a8b9-a513ccc101b9",
+          "title": "Group Ownership",
+          "query": "MATCH (o:GraphObject)-[:OWNS]->(t:GraphGroup)\nRETURN \n  labels(o)[1] AS OwnerType,\n  o.displayName AS Owner,\n  o.userPrincipalName AS UPN,\n  t.displayName AS OwnedName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Group Ownership\n\n## Overview\nLists all ownership relationships for Entra ID groups. Owners of a group can manage its membership and settings, which means group ownership is effectively an administrative privilege over the group's scope of access.\n\n## Data Source\nQueries `GraphObject` nodes with `OWNS` relationships to `GraphGroup` nodes.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **OwnerType** | Type of the owner (e.g., GraphUser, GraphServicePrincipal) |\n| **Owner** | Display name of the owner |\n| **UPN** | User Principal Name of the owner (if a user) |\n| **OwnedName** | Display name of the owned group |\n\n## Security Relevance\n- **Indirect privilege escalation**: If a user owns a group that has admin roles or resource permissions, they can add themselves (or others) to the group and inherit those privileges.\n- **Service principal owners**: SPNs that own groups can be exploited via credential theft to manipulate group membership programmatically.\n- **Orphaned ownership**: Groups owned by disabled or deleted users may lack proper governance.\n"
+        }
+      ]
+    },
+    {
+      "id": "a43a1ed5-71c4-43cb-b25e-d9dd44287942",
+      "name": "Entra Devices",
+      "cards": [
+        {
+          "id": "43dd3055-7fd2-4945-ac44-6b240d945ef0",
+          "title": "Devices",
+          "query": "MATCH (d:GraphDevice)\nWHERE d.accountEnabled = true\nOPTIONAL MATCH (o)-[r:REGISTERED_USER|REGISTERED_OWNER]->(d)\nWITH d, o,\n     collect(DISTINCT TYPE(r)) AS relTypes\nWITH d, o,\n     CASE\n       WHEN \"REGISTERED_USER\" IN relTypes AND \"REGISTERED_OWNER\" IN relTypes THEN \"REGISTERED_USER | REGISTERED_OWNER\"\n       WHEN \"REGISTERED_USER\" IN relTypes THEN \"REGISTERED_USER\"\n       WHEN \"REGISTERED_OWNER\" IN relTypes THEN \"REGISTERED_OWNER\"\n       ELSE null\n     END AS RelationshipType\nRETURN\n  o.userPrincipalName AS UPN,\n  RelationshipType,\n  d.deviceId AS DeviceId,\n  d.displayName AS DeviceName,\n  d.profileType AS ProfileType,\n  d.trustType AS TrustType,\n  d.isCompliant AS Compliant,\n  d.operatingSystem AS OS,\n  d.operatingSystemVersion AS OSVersion",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Devices\n\n## Overview\nLists all **enabled** devices registered in Entra ID along with their registered owners and users. This provides visibility into the device fleet and the trust relationships between users and devices.\n\n## Data Source\nQueries enabled `GraphDevice` nodes with optional `REGISTERED_USER` and `REGISTERED_OWNER` relationships.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **UPN** | User Principal Name of the registered owner/user |\n| **RelationshipType** | Whether the user is a REGISTERED_USER, REGISTERED_OWNER, or both |\n| **DeviceId** | Unique device identifier |\n| **DeviceName** | Display name of the device |\n| **ProfileType** | Device profile type |\n| **TrustType** | How the device joined (e.g., AzureAd, ServerAd, Workplace) |\n| **Compliant** | Whether the device meets compliance policies |\n| **OS** | Operating system |\n| **OSVersion** | Operating system version |\n\n## Security Relevance\n- **Non-compliant devices**: Devices marked as not compliant may lack required security controls (encryption, patching, antivirus).\n- **Trust type**: `Workplace`-joined (BYOD) devices have weaker trust guarantees than `AzureAd`-joined (corporate-managed) devices.\n- **Stale devices**: Devices running outdated OS versions may be vulnerable or abandoned.\n- **Unassociated devices**: Devices without an owner or user may indicate orphaned registrations that should be cleaned up.\n"
+        },
+        {
+          "id": "fea2c36d-07a4-43d9-94ce-d80d8b99d707",
+          "title": "Multiple Owners and Users",
+          "query": "MATCH (d:GraphDevice)\nWHERE d.accountEnabled = true\nOPTIONAL MATCH (o)-[r:REGISTERED_USER|REGISTERED_OWNER]->(d)\nWITH d, collect(DISTINCT o) AS users, collect(DISTINCT TYPE(r)) AS relTypes\nWHERE size(users) > 1\nUNWIND users AS o\nWITH d, o,\n     CASE\n       WHEN \"REGISTERED_USER\" IN relTypes AND \"REGISTERED_OWNER\" IN relTypes THEN \"REGISTERED_USER | REGISTERED_OWNER\"\n       WHEN \"REGISTERED_USER\" IN relTypes THEN \"REGISTERED_USER\"\n       WHEN \"REGISTERED_OWNER\" IN relTypes THEN \"REGISTERED_OWNER\"\n       ELSE null\n     END AS RelationshipType\nRETURN\n  o.userPrincipalName AS UPN,\n  RelationshipType,\n  d.deviceId AS DeviceId,\n  d.displayName AS DeviceName,\n  d.profileType AS ProfileType,\n  d.trustType AS TrustType,\n  d.isCompliant AS Compliant,\n  d.operatingSystem AS OS,\n  d.operatingSystemVersion AS OSVersion",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Multiple Owners and Users\n\n## Overview\nLists devices that have **more than one** registered owner or user. Shared devices may have different security requirements, and unexpected multi-user assignments could indicate misconfiguration.\n\n## Data Source\nQueries enabled `GraphDevice` nodes that have multiple distinct `REGISTERED_USER` or `REGISTERED_OWNER` relationships.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **UPN** | User Principal Name of each registered owner/user |\n| **RelationshipType** | Whether the user is a REGISTERED_USER, REGISTERED_OWNER, or both |\n| **DeviceId** | Unique device identifier |\n| **DeviceName** | Display name of the device |\n| **ProfileType** | Device profile type |\n| **TrustType** | How the device joined Entra ID |\n| **Compliant** | Whether the device meets compliance policies |\n| **OS** | Operating system |\n| **OSVersion** | Operating system version |\n\n## Security Relevance\nPotential misconfiguration of devices."
+        }
+      ]
+    },
+    {
+      "id": "7101815c-60f9-4a75-b352-222b720be446",
+      "name": "Entra Apps & SPNs",
+      "cards": [
+        {
+          "id": "ed43e158-fc57-4c94-a649-5d0691730f26",
+          "title": "Multi-Tenant Applications",
+          "query": "MATCH (a:GraphApplication)\nWHERE a.signInAudience <> \"AzureADMyOrg\"\nOPTIONAL MATCH (a)-[:REPRESENTED_BY]->(s:GraphServicePrincipal)\nRETURN\n  a.id AS id,\n  a.publisherDomain AS publisherDomain,\n  a.displayName as displayName,\n  a.signInAudience as signInAudience",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Multi-Tenant Applications\n\n## Overview\nLists all Entra ID application registrations configured to allow sign-in from **outside the home tenant**. Multi-tenant apps accept tokens from any Azure AD tenant (or, in some configurations, personal Microsoft accounts).\n\n## Data Source\nQueries `GraphApplication` nodes where `signInAudience` is not `AzureADMyOrg`, with optional links to their `GraphServicePrincipal` representations.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | Application object ID |\n| **publisherDomain** | The verified publisher domain of the application |\n| **displayName** | Application display name |\n| **signInAudience** | Who can sign in (e.g., AzureADMultipleOrgs, AzureADandPersonalMicrosoftAccount) |\n\n## Security Relevance\n- **Broad exposure**: Multi-tenant apps accept tokens from any tenant, increasing the attack surface.\n- **Unintended multi-tenancy**: Applications that should be single-tenant but are configured as multi-tenant may allow unauthorized access.\n- **Publisher domain spoofing**: Verify that the publisher domain matches the expected organization.\n"
+        },
+        {
+          "id": "553cb2cb-b940-41b7-81e0-68548ea995cf",
+          "title": "App Roles with Login URLs",
+          "query": "MATCH (o:GraphObject)-[r:ASSIGNED_APPROLE]->(t:GraphObject)\nWHERE r.isEnabled = true AND t.loginUrl IS NOT NULL\nRETURN\n  o.id AS id,\n  o.displayName AS displayName,\n  r.displayName AS appRoleName,\n  r.origin AS origin,\n  r.value AS value,\n  t.displayName AS appName,\n  t.loginUrl AS loginUrl",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# App Roles with Login URLs\n\n## Overview\nLists app role assignments where the target application has a **login URL** configured. Login URLs are the entry points for SAML/SSO-based applications and can reveal the applications integrated with the tenant.\n\n## Data Source\nQueries `GraphObject` nodes with `ASSIGNED_APPROLE` relationships to target objects that have a `loginUrl` property.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | Object ID of the assignee |\n| **displayName** | Display name of the assignee |\n| **appRoleName** | Name of the assigned app role |\n| **origin** | Origin of the assignment (e.g., Application, User) |\n| **value** | The app role value/claim |\n| **appName** | Display name of the target application |\n| **loginUrl** | The SSO login URL for the application |\n\n## Security Relevance\n- **Login URL integrity**: Verify that login URLs point to expected, legitimate domains. A tampered login URL could redirect users to a phishing page.\n- **Overly broad role assignments**: Review whether app roles are assigned following least-privilege principles.\n- **Shadow IT discovery**: Login URLs reveal third-party SaaS applications integrated with the tenant.\n"
+        },
+        {
+          "id": "d594699c-644b-45de-9a33-f7c38e51bc09",
+          "title": "Redirect URIs",
+          "query": "MATCH (s:GraphApplication)\nUNWIND coalesce(s.redirectUris, []) AS redirectUri\nRETURN\n  s.id AS id,\n  s.appId AS appId,\n  s.publisherDomain AS publisherDomain,\n  s.signInAudience AS signInAudience,\n  s.displayName AS displayName,\n  redirectUri",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Redirect URIs\n\n## Overview\nLists the **redirect URIs** configured on application registrations. Redirect URIs are the endpoints where Entra ID sends authentication tokens after a user signs in. Misconfigured redirect URIs are a common source of token theft vulnerabilities.\n\n## Data Source\nQueries `GraphApplication` nodes and unwinds their `redirectUris` array.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | Application object ID |\n| **appId** | Application (client) ID |\n| **publisherDomain** | Verified publisher domain |\n| **signInAudience** | Sign-in audience scope |\n| **displayName** | Application display name |\n| **redirectUri** | Individual redirect URI endpoint |\n\n## Security Relevance\n- **Open redirect / token theft**: Redirect URIs using wildcards, `http://` (non-HTTPS), or `localhost` in production can allow attackers to intercept authentication tokens.\n- **Dangling domains**: If a redirect URI points to an unregistered or expired domain, an attacker could register it and capture tokens.\n- **Overly broad URIs**: Wildcard or catch-all redirect URIs increase the risk of authorization code interception attacks.\n"
+        },
+        {
+          "id": "d0c07931-5a1d-480e-949c-a6a98b728624",
+          "title": "Reply URLs",
+          "query": "MATCH (s:GraphServicePrincipal)\nUNWIND s.replyUrls AS replyUrl\nRETURN\n  s.id AS id,\n  s.appId AS appId,\n  s.appOwnerOrganizationId AS appOwnerOrganizationId,\n  s.displayName AS displayName,\n  replyUrl",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Reply URLs\n\n## Overview\nLists the **reply URLs** configured on service principals. Reply URLs serve a similar function to redirect URIs—they define where authentication responses are sent. This card focuses on the service principal side (as opposed to the application registration).\n\n## Data Source\nQueries `GraphServicePrincipal` nodes and unwinds their `replyUrls` array.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | Service principal object ID |\n| **appId** | Application (client) ID |\n| **appOwnerOrganizationId** | Tenant ID of the application's owner |\n| **displayName** | Service principal display name |\n| **replyUrl** | Individual reply URL endpoint |\n\n## Security Relevance\n- **Same risks as redirect URIs**: Reply URLs are susceptible to the same token interception attacks as redirect URIs—watch for `http://`, localhost, wildcards, and dangling domains.\n- **External ownership**: Check `appOwnerOrganizationId` to identify apps owned by external tenants, which may have reply URLs outside your control.\n- **Consistency check**: Compare reply URLs on service principals with redirect URIs on the corresponding application registration for discrepancies.\n"
+        },
+        {
+          "id": "8d55e7a3-9973-48f0-8062-8913d02ce577",
+          "title": "Federated Credentials",
+          "query": "MATCH (n)-[:FEDERATED_CREDENTIAL]->(f)\nRETURN\n  n.id AS Id,\n  n.displayName AS displayName,\n  f.id AS FidcId,\n  f.name AS FidcName,\n  f.issuer AS issuer,\n  f.description AS FidcDesc",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Federated Credentials\n\n## Overview\nLists **federated identity credentials** configured on applications and service principals. These credentials allow workloads running in external identity providers (e.g., GitHub Actions, Kubernetes, AWS) to authenticate to Entra ID without storing secrets—using token exchange (workload identity federation).\n\n## Data Source\nQueries nodes with `FEDERATED_CREDENTIAL` relationships to federated credential objects.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **Id** | Object ID of the parent application/SPN |\n| **displayName** | Display name of the parent application/SPN |\n| **FidcId** | Federated credential ID |\n| **FidcName** | Federated credential name |\n| **issuer** | The external identity provider's issuer URL |\n| **FidcDesc** | Description of the federated credential |\n\n## Security Relevance\n- **Issuer trust**: The issuer URL determines which external IdP can obtain tokens. Verify that all issuers are trusted (e.g., `https://token.actions.githubusercontent.com` for GitHub).\n- **Overly broad subject claims**: If the federated credential's subject/audience is too permissive, unauthorized workloads from the external IdP could authenticate.\n- **Shadow access**: Federated credentials bypass traditional secret management—they may not appear in credential rotation audits.\n"
+        },
+        {
+          "id": "c12f0212-2d94-41c7-8326-1ebcf285df3c",
+          "title": "Secrets and Certificates",
+          "query": "MATCH (a:GraphApplication|GraphServicePrincipal)\nMATCH (s:ClientSecret|Certificate)-[:AUTHENTICATES]->(a)\nRETURN\n  a.appId AS appId,\n  a.displayName AS DisplayName,\n  labels(s)[0] AS CredType,\n  s.displayName AS CredName,\n  s.hint AS ClientSecretHint,\n  s.type AS CertificateType,\n  s.thumbprint AS CertificateThumbprint,\n  s.startDateTime AS CertificateStartTime,\n  s.endDateTime AS CertificateEndTime",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Secrets and Certificates\n\n## Overview\nLists all **client secrets** and **certificates** associated with application registrations and service principals. These are the credentials used by applications to authenticate to Entra ID.\n\n## Data Source\nQueries `ClientSecret` and `Certificate` nodes with `AUTHENTICATES` relationships to `GraphApplication` or `GraphServicePrincipal` nodes.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **appId** | Application (client) ID |\n| **DisplayName** | Application/SPN display name |\n| **CredType** | Credential type (ClientSecret or Certificate) |\n| **CredName** | Display name of the credential |\n| **ClientSecretHint** | First few characters of the secret (for identification) |\n| **CertificateType** | Certificate type (e.g., AsymmetricX509Cert) |\n| **CertificateThumbprint** | Certificate thumbprint |\n| **CertificateStartTime** | When the credential becomes valid |\n| **CertificateEndTime** | When the credential expires |\n\n## Security Relevance\n- **Long-lived secrets**: Secrets with expiration dates far in the future (or no expiration) are high-risk—prefer short-lived or certificate-based credentials.\n- **Multiple credentials**: Applications with many active credentials may indicate poor credential hygiene or potential backdoor credentials.\n- **Certificate vs. secret**: Certificates are generally more secure than client secrets, as they require possession of the private key.\n"
+        },
+        {
+          "id": "eed79b49-6dd9-4610-bbed-def37446c58c",
+          "title": "Service Principals with MS Graph App Roles",
+          "query": "MATCH (sp:GraphServicePrincipal)-[r:ASSIGNED_APPROLE]->(:GraphServicePrincipal{appId: \"00000003-0000-0000-c000-000000000000\"})\nWITH sp, coll.sort(collect(r.value)) AS scopes\nRETURN sp.appId, sp.displayName, scopes ORDER BY sp.displayName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Service Principals with MS Graph App Roles\n\n## Overview\nLists service principals that have been granted **Microsoft Graph API application-level permissions** (app roles). These permissions allow the service principal to access Microsoft Graph without a signed-in user, making them particularly powerful.\n\n## Data Source\nQueries `GraphServicePrincipal` nodes with `ASSIGNED_APPROLE` relationships to the Microsoft Graph service principal (appId: `00000003-0000-0000-c000-000000000000`).\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **sp.appId** | Application (client) ID of the service principal |\n| **sp.displayName** | Service principal display name |\n| **scopes** | Sorted list of granted Microsoft Graph app role values |\n\n## Security Relevance\n- **High-privilege scopes**: Permissions like `RoleManagement.ReadWrite.Directory`, `Application.ReadWrite.All`, or `Mail.ReadWrite` grant extensive access and should be reviewed carefully.\n- **Least privilege**: Each service principal should have only the minimum permissions required. Over-permissioned SPNs are a common finding.\n- **Credential exposure**: If the credentials for an over-permissioned SPN are compromised (leaked secret, stolen certificate), the blast radius could be the entire tenant.\n- **Audit consent**: Application permissions are admin-consented—review who approved each grant and whether it is still needed.\n"
+        }
+      ]
+    },
+    {
+      "id": "8b270f98-db94-4b12-bbd4-9dbbd6806b41",
+      "name": "Entra Owned Objects",
+      "cards": [
+        {
+          "id": "b785dcd2-b0d0-4831-9067-30d318cb79f9",
+          "title": "Owned Objects",
+          "query": "MATCH (o:GraphObject)-[:OWNS]->(t:GraphObject)\nWHERE NOT \"GraphGroup\" IN labels(t)\nRETURN \n  o.id AS OwnerId,\n  labels(o)[1] AS OwnerType,\n  o.displayName AS Owner,\n  o.userPrincipalName AS OwnerUPN,\n  labels(t)[1] AS OwnedType,\n  t.displayName AS OwnedName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Owned Objects\n\n## Overview\nLists all ownership relationships for Entra ID objects **excluding groups** (group ownership is covered in the Entra Groups tab). This shows who owns applications, service principals, and other directory objects.\n\n## Data Source\nQueries `GraphObject` nodes with `OWNS` relationships to other `GraphObject` nodes, filtering out `GraphGroup` targets.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **OwnerId** | Object ID of the owner |\n| **OwnerType** | Type of the owner (e.g., GraphUser, GraphServicePrincipal) |\n| **Owner** | Display name of the owner |\n| **OwnerUPN** | User Principal Name of the owner (if applicable) |\n| **OwnedType** | Type of the owned object (e.g., GraphApplication, GraphServicePrincipal) |\n| **OwnedName** | Display name of the owned object |\n\n## Security Relevance\n- **Application/SPN ownership**: Owners of an application can add credentials and modify permissions, effectively giving them full control over that application's identity.\n- **Privilege escalation**: If a regular user owns an application with high-privilege API permissions, they can add a secret and use the application's permissions.\n- **Orphaned ownership**: Objects owned by disabled or deleted accounts may lack active governance.\n"
+        }
+      ]
+    },
+    {
+      "id": "bc1f8d8d-9d4e-4851-a2d4-45f4cb6be300",
+      "name": "Entra Guests",
+      "cards": [
+        {
+          "id": "88b26c7a-6125-4084-8599-4a5f525ad083",
+          "title": "Entra Guests",
+          "query": "MATCH path = (g:GraphUser)\nWHERE g.userPrincipalName CONTAINS \"#EXT#\"\nRETURN\n  g.id AS id,\n  g.mail AS email,\n  g.userPrincipalName AS UPN,\n  g.refreshTokensValidFromDateTime AS RefreshTokenValidDate",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Entra Guests\n\n## Overview\nLists all **guest (external) users** in the Entra ID tenant. Guest users are identified by the `#EXT#` marker in their User Principal Name and represent external identities invited to collaborate in the tenant.\n\n## Data Source\nQueries `GraphUser` nodes where `userPrincipalName` contains `#EXT#`.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | Object ID of the guest user |\n| **email** | Email address of the guest |\n| **UPN** | User Principal Name (contains the `#EXT#` marker) |\n| **RefreshTokenValidDate** | The date from which refresh tokens are valid—tokens issued before this date are rejected |\n\n## Security Relevance\n- **External attack surface**: Guest users originate from external tenants with unknown security postures. A compromised guest account could provide access to your resources.\n- **Stale guests**: Guests with old `RefreshTokenValidDate` values may be dormant accounts that should be reviewed and removed.\n- **Privilege accumulation**: Cross-reference guests against admin role assignments, group memberships, and application permissions to identify over-privileged external users.\n- **B2B collaboration review**: Regularly audit the guest list to ensure all external users still require access.\n"
+        }
+      ]
+    },
+    {
+      "id": "d59a98fd-be61-4318-bab2-57dc56960939",
+      "name": "Subscriptions",
+      "cards": [
+        {
+          "id": "becb721f-0503-4257-996a-f74a62ab01f6",
+          "title": "Direct Permissions on Subscriptions",
+          "query": "MATCH (o)-[r]->(s:Subscription)\nWHERE r.roleName is NOT NULL\nRETURN\n  labels(o) AS labels,\n  o.displayName AS displayName,\n  o.userPrincipalName AS UPN,\n  r.roleName AS role,\n  s.subscriptionId AS Id,\n  s.displayName AS Name",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Direct Permissions on Subscriptions\n\n## Overview\nLists all principals with **direct Azure RBAC role assignments** at the **subscription** scope. These are the broadest resource-level permissions, as they inherit down to all resource groups and resources within the subscription.\n\n## Data Source\nQueries nodes with role-bearing relationships to `Subscription` nodes.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **labels** | Node labels (type of the principal) |\n| **displayName** | Display name of the principal |\n| **UPN** | User Principal Name (if applicable) |\n| **role** | Azure RBAC role name (e.g., Owner, Contributor, Reader) |\n| **Id** | Subscription ID |\n| **Name** | Subscription display name |\n\n## Security Relevance\n- **Owner / User Access Administrator**: These roles can grant access to others, making them the most sensitive subscription-level roles.\n- **Contributor at subscription scope**: Contributors can create, modify, and delete all resources in the subscription.\n- **Service principals with broad access**: SPNs with subscription-level roles should be reviewed for least privilege—they often have more access than needed.\n- **Cross-subscription review**: Compare across subscriptions to identify inconsistent permission models.\n"
+        },
+        {
+          "id": "ba82e4b5-f844-4d02-8825-fbb1fb151df9",
+          "title": "Direct Permissions on Resource Groups",
+          "query": "MATCH (o)-[r]->(g:ResourceGroup)\nMATCH (s:Subscription)-[c]->(g)\nWHERE r.roleName is NOT NULL\nRETURN\n  o.displayName,\n  o.userPrincipalName AS UPN,\n  r.roleName,\n  g.name AS RgName,\n  s.displayName AS SubName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Direct Permissions on Resource Groups\n\n## Overview\nLists all principals with **direct Azure RBAC role assignments** at the **resource group** scope. These permissions apply to all resources within the resource group.\n\n## Data Source\nQueries nodes with role-bearing relationships to `ResourceGroup` nodes, joined with the parent `Subscription`.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **displayName** | Display name of the principal |\n| **UPN** | User Principal Name (if applicable) |\n| **roleName** | Azure RBAC role name |\n| **RgName** | Resource group name |\n| **SubName** | Parent subscription name |\n\n## Security Relevance\n- **Blast radius**: Resource group-level permissions affect all resources in the group. Review whether principals need access to the entire group or just specific resources.\n- **Sensitive resource groups**: Pay special attention to resource groups containing key vaults, databases, or networking components.\n- **Inherited vs. direct**: This card shows only direct assignments. Principals may also inherit access from subscription-level roles (see the Subscriptions card).\n"
+        },
+        {
+          "id": "f35d0ffd-8418-4481-b132-cb435404220a",
+          "title": "Direct Permissions on Resources",
+          "query": "MATCH (o)-[r]->(a:ArmResource)\nMATCH (s:Subscription)-[]->(g:ResourceGroup)-[]->(a)\nWHERE r.roleName is NOT NULL\nRETURN\n  o.displayName AS UPN,\n  r.roleName AS RoleName,\n  a.name AS Name,\n  a.type AS Type,\n  g.name AS RgName,\n  s.displayName AS SubName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Direct Permissions on Resources\n\n## Overview\nLists all principals with **direct Azure RBAC role assignments** on individual **ARM resources**. These are the most granular resource-level permissions.\n\n## Data Source\nQueries nodes with role-bearing relationships to `ArmResource` nodes, joined with the parent `ResourceGroup` and `Subscription`.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **UPN** | Display name of the principal |\n| **RoleName** | Azure RBAC role name |\n| **Name** | Resource name |\n| **Type** | ARM resource type (e.g., Microsoft.Compute/virtualMachines) |\n| **RgName** | Resource group name |\n| **SubName** | Subscription name |\n\n## Security Relevance\n- **Unusual resource-level assignments**: Direct assignments on individual resources are uncommon and may indicate ad-hoc permission grants that bypass standard access governance.\n- **Sensitive resource types**: Pay attention to roles on key vaults, storage accounts, databases, and virtual machines.\n- **Over-privileged access**: Verify that the assigned role matches the principle of least privilege for the specific resource type.\n"
+        }
+      ]
+    },
+    {
+      "id": "6eeda6fb-8ec8-4a11-b2d4-bd7db94c24e5",
+      "name": "Key Vaults",
+      "cards": [
+        {
+          "id": "3b6a88bc-8a6e-4d98-bd22-01233b3604bb",
+          "title": "Direct Key Vault Permissions",
+          "query": "MATCH (n:GraphObject)-[r]->(v:KeyVault)\nRETURN \n  n.id as id,\n  labels(n)[0] as type,\n  n.displayName as displayName,\n  r.roleName AS roleName,\n  v.name AS vaultName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Direct Key Vault Permissions\n\n## Overview\nLists all principals with **direct RBAC role assignments** on Azure Key Vaults. Key Vaults store secrets, keys, and certificates—making their access controls critical to overall security.\n\n## Data Source\nQueries `GraphObject` nodes with direct role-bearing relationships to `KeyVault` nodes.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | Object ID of the principal |\n| **type** | Type of the principal (e.g., GraphUser, GraphServicePrincipal) |\n| **displayName** | Display name of the principal |\n| **roleName** | Azure RBAC role on the Key Vault |\n| **vaultName** | Name of the Key Vault |\n\n## Security Relevance\n- **Key Vault Administrator / Secrets Officer**: These roles provide full access to vault contents and should be tightly controlled.\n- **Service principals**: SPNs with Key Vault access may be used in automation pipelines—ensure their credentials are properly secured.\n- **Excessive access**: Principals that don't need direct vault access should have their assignments removed.\n"
+        },
+        {
+          "id": "2666524e-c7d2-4b93-b033-f4974e99916d",
+          "title": "Transitive Key Vault Permissions",
+          "query": "MATCH (n:GraphObject)-[r*1..5]->(v:KeyVault)\nWHERE ANY(rel IN r WHERE rel.roleType IS NOT NULL)\nRETURN \n  n.id AS id, \n  labels(n)[0] AS type, \n  n.displayName AS displayName, \n  v.name AS vaultName,  \n  [rel IN r | \n    type(rel) + \"->\" + coalesce(endNode(rel).displayName, endNode(rel).name, \"Unnamed\")\n  ] AS relationshipTypesWithDirection",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Transitive Key Vault Permissions\n\n## Overview\nLists all principals that can reach a Key Vault through a **chain of relationships** (up to 5 hops). This reveals indirect access paths that may not be obvious from direct role assignments alone.\n\n## Data Source\nQueries `GraphObject` nodes connected to `KeyVault` nodes through 1–5 relationship hops, filtering for paths that include at least one role-type relationship.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | Object ID of the principal |\n| **type** | Type of the principal |\n| **displayName** | Display name of the principal |\n| **vaultName** | Name of the Key Vault |\n| **relationshipTypesWithDirection** | The chain of relationship types and intermediate nodes forming the access path |\n\n## Security Relevance\n- **Hidden access paths**: A user might reach a Key Vault through group memberships, role inheritance, or managed identity chains that aren't visible from direct assignments.\n- **Attack path analysis**: The relationship chain column shows exactly how access is derived—useful for identifying and breaking unintended privilege escalation paths.\n- **Transitive risk**: Even a low-privilege principal can be dangerous if it has a transitive path to a Key Vault containing sensitive secrets.\n"
+        },
+        {
+          "id": "31bfe535-bd89-4476-99d4-dd825de8d479",
+          "title": "Key Vault Secrets to Entra Service Principals",
+          "query": "MATCH p=(vsv:KeyVaultSecretValue)-[:MATCHES_SECRET]->(cs:ClientSecret)-[:AUTHENTICATES]->(app:GraphServicePrincipal)\nRETURN vsv.name, vsv.value, vsv.created, vsv.updated, cs.startDateTime, cs.endDateTime, app.appId, app.displayName ORDER BY app.displayName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Key Vault Secrets to Entra Service Principals\n\n## Overview\nIdentifies Key Vault secrets that **match** client secrets used by Entra ID service principals. This correlation reveals which vault secrets are actually application credentials—a critical finding for secret management.\n\n## Data Source\nQueries `KeyVaultSecretValue` nodes linked via `MATCHES_SECRET` to `ClientSecret` nodes that `AUTHENTICATE` `GraphServicePrincipal` nodes.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **vsv.name** | Key Vault secret name |\n| **vsv.value** | Key Vault secret value |\n| **vsv.created** | When the secret was created in the vault |\n| **vsv.updated** | When the secret was last updated |\n| **cs.startDateTime** | Client secret validity start |\n| **cs.endDateTime** | Client secret expiration |\n| **app.appId** | Application (client) ID |\n| **app.displayName** | Service principal display name |\n\n## Security Relevance\n- **Credential chain**: Anyone with access to the Key Vault can retrieve the SPN's client secret and authenticate as that service principal.\n- **Rotation audit**: Compare `vsv.updated` with `cs.startDateTime` to verify that vault secrets are rotated in sync with Entra credential rotation.\n- **Expired but stored**: Secrets in the vault that correspond to expired client credentials should be cleaned up.\n- **Blast radius assessment**: Combine with the SPN's permissions to understand what an attacker could do after extracting the secret.\n"
+        },
+        {
+          "id": "7819069a-73d9-464b-bf27-8b5815664ca8",
+          "title": "Key Vault Secrets to Entra Applications",
+          "query": "MATCH p=(vsv:KeyVaultSecretValue)-[:MATCHES_SECRET]->(cs:ClientSecret)-[:AUTHENTICATES]->(app:GraphApplication)\nRETURN vsv.name, vsv.value, vsv.created, vsv.updated, cs.startDateTime, cs.endDateTime, app.appId, app.displayName ORDER BY app.displayName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Key Vault Secrets to Entra Applications\n\n## Overview\nIdentifies Key Vault secrets that **match** client secrets used by Entra ID application registrations. Similar to the service principal version, but focused on the application registration object.\n\n## Data Source\nQueries `KeyVaultSecretValue` nodes linked via `MATCHES_SECRET` to `ClientSecret` nodes that `AUTHENTICATE` `GraphApplication` nodes.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **vsv.name** | Key Vault secret name |\n| **vsv.value** | Key Vault secret value |\n| **vsv.created** | When the secret was created in the vault |\n| **vsv.updated** | When the secret was last updated |\n| **cs.startDateTime** | Client secret validity start |\n| **cs.endDateTime** | Client secret expiration |\n| **app.appId** | Application (client) ID |\n| **app.displayName** | Application display name |\n\n## Security Relevance\n- **Application vs. SPN**: The application registration is the \"blueprint\" while the SPN is the tenant-local instance. Secrets on the application object may be usable across all tenants where the app is provisioned.\n- **Credential chain**: Access to the Key Vault → extract secret → authenticate as the application → access all resources the app is authorized for.\n- **Multi-tenant implications**: If the application is multi-tenant, a compromised secret could affect multiple tenants.\n"
+        },
+        {
+          "id": "21ee113f-367a-49b8-9dfd-378f24e5eb53",
+          "title": "Key Vault Secret to Entra Apps with MS Graph App Roles",
+          "query": "MATCH p=(vsv:KeyVaultSecretValue)-[:MATCHES_SECRET]->(cs:ClientSecret)-[:AUTHENTICATES]->(app:GraphApplication)-[:REPRESENTED_BY]->(:GraphServicePrincipal)-[r:ASSIGNED_APPROLE]->(:GraphServicePrincipal{appId: \"00000003-0000-0000-c000-000000000000\"})\nWITH vsv, cs, app, coll.sort(collect(r.value)) AS scopes\nRETURN vsv.name, vsv.value, vsv.created, vsv.updated, cs.startDateTime, cs.endDateTime, app.appId, app.displayName, scopes ORDER BY app.displayName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Key Vault Secrets to Entra Apps with MS Graph App Roles\n\n## Overview\nThe most critical credential chain: identifies Key Vault secrets that match client secrets for applications which have **Microsoft Graph API application permissions**. This combines credential storage analysis with permission analysis to highlight the highest-risk scenarios.\n\n## Data Source\nFollows the full chain: `KeyVaultSecretValue` → `MATCHES_SECRET` → `ClientSecret` → `AUTHENTICATES` → `GraphApplication` → `REPRESENTED_BY` → `GraphServicePrincipal` → `ASSIGNED_APPROLE` → Microsoft Graph SPN.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **vsv.name** | Key Vault secret name |\n| **vsv.value** | Key Vault secret value |\n| **vsv.created** | When the secret was created in the vault |\n| **vsv.updated** | When the secret was last updated |\n| **cs.startDateTime** | Client secret validity start |\n| **cs.endDateTime** | Client secret expiration |\n| **app.appId** | Application (client) ID |\n| **app.displayName** | Application display name |\n| **scopes** | Sorted list of MS Graph app role values granted to the application |\n\n## Security Relevance\n- **Maximum blast radius**: This card identifies the complete attack chain: vault access → credential extraction → high-privilege Microsoft Graph access.\n- **Priority remediation**: These entries should be the highest priority for credential rotation, vault access restriction, and permission review.\n- **Dangerous scopes**: Look for permissions like `RoleManagement.ReadWrite.Directory`, `Application.ReadWrite.All`, `Mail.ReadWrite`, `User.ReadWrite.All`.\n- **Defense in depth**: Consider whether these applications truly need both vault-stored secrets and high-privilege Graph permissions.\n"
+        }
+      ]
+    },
+    {
+      "id": "6f732690-f0ef-488c-a7e7-97efe80b2bba",
+      "name": "Managed Identities",
+      "cards": [
+        {
+          "id": "521e8171-b12a-49d5-9192-9371b25a6b2f",
+          "title": "Managed Identity Permissions",
+          "query": "MATCH (a:ArmResource)-[:HAS_IDENTITY]->(s:GraphServicePrincipal)-[r]->(o)\nWHERE r.roleName IS NOT NULL\nRETURN a.id AS id,\n       labels(a) AS labels,\n       a.name AS name,\n       s.id AS spnObjId,\n       r.roleName AS roleName,\n       o.name AS objectName",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Managed Identity Permissions\n\n## Overview\nLists the **Azure RBAC role assignments** held by managed identities associated with ARM resources. Managed identities allow Azure resources to authenticate without stored credentials, but their permissions still need governance.\n\n## Data Source\nQueries `ArmResource` nodes with `HAS_IDENTITY` relationships to `GraphServicePrincipal` nodes that have role-bearing relationships to other objects.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | ARM resource ID |\n| **labels** | Resource labels/types |\n| **name** | ARM resource name |\n| **spnObjId** | Service principal object ID of the managed identity |\n| **roleName** | Azure RBAC role assigned to the identity |\n| **objectName** | Name of the target resource/scope |\n\n## Security Relevance\n- **Over-privileged identities**: Managed identities are often granted broad roles during development and never scoped down. Review for least privilege.\n- **Resource compromise = identity compromise**: If the Azure resource (e.g., a VM or App Service) is compromised, the attacker gains the managed identity's permissions.\n- **Cross-resource access**: A managed identity on one resource accessing a different sensitive resource (e.g., Key Vault, database) creates lateral movement paths.\n"
+        },
+        {
+          "id": "b36bc2e4-9bd0-4672-9bbe-fdcbf60d5438",
+          "title": "Managed Identities",
+          "query": "MATCH (s:GraphServicePrincipal)\nUNWIND s.alternativeNames AS names\nWITH s, names \nWHERE toLower(names) STARTS WITH \"/subscriptions\"\nRETURN s.id AS spnObjId,\n       s.displayName AS displayName,\n       names AS names",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Managed Identities\n\n## Overview\nLists all managed identities (system-assigned and user-assigned) by their service principal representation, showing the Azure resource path they are associated with.\n\n## Data Source\nQueries `GraphServicePrincipal` nodes and filters `alternativeNames` for entries starting with `/subscriptions`, which identifies the ARM resource the identity is attached to.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **spnObjId** | Service principal object ID |\n| **displayName** | Display name of the managed identity |\n| **names** | ARM resource path (subscription/resource group/resource) the identity is associated with |\n\n## Security Relevance\n- **Inventory**: Provides a complete inventory of managed identities for governance and cleanup.\n- **Orphaned identities**: User-assigned managed identities may persist after the associated resource is deleted, retaining their permissions.\n- **Naming conventions**: Review display names and resource paths for identities that may be associated with decommissioned or test resources.\n"
+        }
+      ]
+    },
+    {
+      "id": "c449d671-85cd-42d0-a223-aa3bb03d058a",
+      "name": "Storage Accounts",
+      "cards": [
+        {
+          "id": "86be0878-aaf2-42f6-b503-76575b9c97e3",
+          "title": "Storage Accounts with Public Network Access Enabled",
+          "query": "MATCH (n:StorageAccount) \nWHERE n.allowBlobPublicAccess = true AND n.publicNetworkAccess = \"Enabled\" \nRETURN \n  n.id AS id, \n  n.name AS name, \n  n.supportsHttpsTrafficOnly as httpsOnly,\n  n.allowSharedKeyAccess as allowSharedKeyAccess,\n  n.allowBlobPublicAccess as allowBlobPublicAccess,\n  n.networkAclBypass as networkAclBypass,\n  n.networkAclDefaultAction as networkAclDefaultAction",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Storage Accounts with Public Network Access Enabled\n\n## Overview\nLists Azure Storage Accounts that have **both** public blob access and public network access enabled. These storage accounts are potentially accessible from the internet without network restrictions.\n\n## Data Source\nQueries `StorageAccount` nodes where `allowBlobPublicAccess` is true and `publicNetworkAccess` is \"Enabled\".\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | ARM resource ID |\n| **name** | Storage account name |\n| **httpsOnly** | Whether only HTTPS traffic is accepted |\n| **allowSharedKeyAccess** | Whether shared key (storage account key) authentication is allowed |\n| **allowBlobPublicAccess** | Whether anonymous public read access to blobs is allowed |\n| **networkAclBypass** | Services that bypass network ACL rules (e.g., AzureServices) |\n| **networkAclDefaultAction** | Default network ACL action (Allow or Deny) |\n\n## Security Relevance\n- **Data exposure**: Storage accounts with public blob access enabled can have individual containers configured for anonymous access, potentially exposing sensitive data to the internet.\n- **Shared key access**: If `allowSharedKeyAccess` is true, anyone with the storage account key has full access. Prefer Entra ID (RBAC) authentication.\n- **Network ACL default action**: An \"Allow\" default action means all network traffic is permitted unless explicitly denied—this should typically be \"Deny\".\n- **HTTPS only**: Storage accounts not enforcing HTTPS may transmit data in cleartext.\n"
+        }
+      ]
+    },
+    {
+      "id": "a54e65b5-5ccc-406a-83ea-4296d82cd4c2",
+      "name": "Networking",
+      "cards": [
+        {
+          "id": "1c826a48-dc77-43aa-89cd-fee39dc530aa",
+          "title": "Network Security Group Rules",
+          "query": "MATCH (nsg:NetworkSecurityGroup)-[:HAS_RULE]-(rule:NSGRule)\nWHERE rule.access = \"Allow\"\nWITH DISTINCT nsg, rule,\n     COLLECT(DISTINCT rule.sourceAddressPrefix) AS sourceAddressPrefix,\n     COLLECT(DISTINCT rule.sourcePortRange) AS sourcePorts,\n     COLLECT(DISTINCT rule.sourcePortRanges) AS sourcePortRanges,\n     COLLECT(DISTINCT rule.destinationAddressPrefix) as destinationAddressPrefix,\n     COLLECT(DISTINCT rule.destinationPortRange) AS destinationPorts,\n     COLLECT(DISTINCT rule.destinationPortRanges) AS destinationPortRanges\nRETURN nsg.id AS id,\n       nsg.name AS NsgName,\n       CASE rule.type\n            WHEN 'microsoft.network/networksecuritygroups/defaultsecurityrules' THEN 'true'\n            ELSE 'false'\n       END AS isDefault,\n       rule.name AS ruleName,\n       rule.access AS access,\n       rule.direction AS direction,\n       sourceAddressPrefix,\n       rule.sourceAddressPrefixes AS sourceAddressPrefixes,\n       sourcePorts,\n       sourcePortRanges,\n       destinationAddressPrefix,\n       rule.destinationAddressPrefixes AS destinationAddressPrefixes,\n       destinationPorts,\n       destinationPortRanges",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Network Security Group Rules\n\n## Overview\nLists all **Allow** rules from Azure Network Security Groups (NSGs). NSGs act as virtual firewalls controlling inbound and outbound traffic to Azure resources. This card focuses on permissive rules that allow traffic.\n\n## Data Source\nQueries `NetworkSecurityGroup` nodes linked to `NSGRule` nodes via `HAS_RULE`, filtered to rules with `access` = \"Allow\".\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | NSG resource ID |\n| **NsgName** | Network Security Group name |\n| **isDefault** | Whether this is a built-in default rule |\n| **ruleName** | Rule name |\n| **access** | Always \"Allow\" (filtered) |\n| **direction** | Inbound or Outbound |\n| **sourceAddressPrefix/Prefixes** | Source IP ranges |\n| **sourcePorts/PortRanges** | Source port ranges |\n| **destinationAddressPrefix/Prefixes** | Destination IP ranges |\n| **destinationPorts/PortRanges** | Destination port ranges |\n\n## Security Relevance\n- **Overly permissive rules**: Rules with source `*` (any) or `Internet` and destination ports like 22 (SSH), 3389 (RDP), or 443 (HTTPS) may expose services to the internet.\n- **Default rules**: Default rules cannot be removed but can be overridden. Understand their impact on traffic flow.\n- **Port ranges**: Broad port ranges (e.g., `0-65535`) significantly increase the attack surface.\n- **Management ports**: Inbound rules allowing SSH (22) or RDP (3389) from the internet are high-risk and should use Azure Bastion or VPN instead.\n"
+        }
+      ]
+    },
+    {
+      "id": "cb6e2ac5-603a-4d43-be71-44ad3bfafa46",
+      "name": "Automation Runbooks",
+      "cards": [
+        {
+          "id": "ffebf5a3-76d0-4506-807b-eb5da4b7b93d",
+          "title": "Runbooks with Default Values",
+          "query": "MATCH (r:AutomationRunbook)-[:HAS_PARAMETER]->(p:RunbookParameter)\nWHERE p.defaultValue IS NOT NULL\nRETURN \n  r.name AS runbookName,\n  r.state AS runbookState, \n  r.runbookType AS runbookType, \n  p.name AS paramName, \n  p.type AS paramType, \n  p.defaultValue AS defaultValue",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Runbooks with Default Values\n\n## Overview\nLists Azure Automation **runbook parameters** that have **default values** configured. Default values in automation parameters can reveal hardcoded secrets, connection strings, resource names, or configuration details.\n\n## Data Source\nQueries `AutomationRunbook` nodes linked to `RunbookParameter` nodes via `HAS_PARAMETER`, filtered to parameters where `defaultValue` is not null.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **runbookName** | Name of the automation runbook |\n| **runbookState** | State of the runbook (e.g., Published, Draft) |\n| **runbookType** | Type of runbook (e.g., PowerShell, Python, Graph) |\n| **paramName** | Parameter name |\n| **paramType** | Parameter data type |\n| **defaultValue** | The default value assigned to the parameter |\n\n## Security Relevance\n- **Hardcoded secrets**: Default values may contain API keys, passwords, connection strings, or other sensitive data that should be stored in Key Vault or Automation credentials instead.\n- **Infrastructure details**: Default values can reveal internal resource names, IP addresses, subscription IDs, and other information useful for lateral movement.\n- **Published vs. Draft**: Published runbooks with sensitive defaults are actively deployable—prioritize remediation for these.\n"
+        }
+      ]
+    },
+    {
+      "id": "c3d91e18-ae8f-487b-9c8e-e0d0552b1568",
+      "name": "Virtual Machines",
+      "cards": [
+        {
+          "id": "640188cf-8183-4f39-b9e0-5df7a23d976a",
+          "title": "Virtual Machines with Public IPs",
+          "query": "MATCH (vm:VirtualMachine)-[:HAS_NIC]->(ni:NetworkInterface)-[:HAS_NSG]->(:NetworkSecurityGroup)-[:HAS_RULE]-(rule:NSGRule)\nWHERE rule.access = \"Allow\" AND NOT toLower(rule.type) CONTAINS \"defaultsecurityrules\"\nOPTIONAL MATCH (ni)-[:HAS_CONFIG]->(ipcon:IPConfiguration)-[:HAS_IP]->(ip:PublicIPAddress)\nOPTIONAL MATCH (vn:VirtualNetwork)-[:CONTAINS]->(sub:Subnet)-[:CONTAINS]->(ipcon)\nWITH DISTINCT vm,  rule, vn, sub,\n     COLLECT(DISTINCT ipcon.privateIPAddress) AS privateIps, \n     COLLECT(DISTINCT ip.ipAddress) AS publicIps,\n     COLLECT(DISTINCT rule.sourceAddressPrefix) AS sourceAddressPrefix,\n     COLLECT(DISTINCT rule.sourcePortRange) AS sourcePorts,\n     COLLECT(DISTINCT rule.sourcePortRanges) AS sourcePortRanges,\n     COLLECT(DISTINCT rule.destinationAddressPrefix) as destinationAddressPrefix,\n     COLLECT(DISTINCT rule.destinationPortRange) AS destinationPorts,\n     COLLECT(DISTINCT rule.destinationPortRanges) AS destinationPortRanges\nRETURN vm.name AS name,\n       vm.os AS os,\n       rule.name AS ruleName,\n       rule.access AS access,\n       rule.direction AS direction,\n       vn.name AS virtualNetworkName,\n       sub.addressPrefix as addressPrefix,\n       privateIps[0] AS privateIp, \n       publicIps[0] AS publicIP,\n       sourceAddressPrefix,\n       rule.sourceAddressPrefixes AS sourceAddressPrefixes,\n       sourcePorts,\n       sourcePortRanges,\n       destinationAddressPrefix,\n       rule.destinationAddressPrefixes AS destinationAddressPrefixes,\n       destinationPorts,\n       destinationPortRanges",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Virtual Machines with Public IPs\n\n## Overview\nLists virtual machines that have **public IP addresses** and **custom (non-default) NSG allow rules**. These VMs are directly accessible from the internet through explicitly configured firewall rules.\n\n## Data Source\nQueries `VirtualMachine` → `NetworkInterface` → `NetworkSecurityGroup` → `NSGRule` (non-default Allow rules), with optional joins to `IPConfiguration`, `PublicIPAddress`, `VirtualNetwork`, and `Subnet`.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **name** | Virtual machine name |\n| **os** | Operating system |\n| **ruleName** | NSG allow rule name |\n| **access/direction** | Rule access type and direction |\n| **virtualNetworkName** | VNet name |\n| **addressPrefix** | Subnet address prefix |\n| **privateIp** | Private IP address |\n| **publicIP** | Public IP address |\n| **source/destination details** | Address prefixes and port ranges for the rule |\n\n## Security Relevance\n- **Internet-exposed VMs**: VMs with public IPs and permissive NSG rules are directly attackable from the internet.\n- **Management port exposure**: Check for rules allowing SSH (22) or RDP (3389) from `*` or `Internet`—these are high-priority findings.\n- **Unnecessary public IPs**: Many VMs don't need public IPs if accessed via VPN, Azure Bastion, or internal load balancers.\n- **OS and patching**: Cross-reference the OS column with known vulnerable versions.\n"
+        },
+        {
+          "id": "8548d133-2758-4c99-b108-43205274c892",
+          "title": "Custom Script Extensions",
+          "query": "MATCH (n:VMExtension)\nWHERE toLower(coalesce(n.extType, \"\")) = \"customscriptextension\"\nWITH n, apoc.convert.fromJsonMap(coalesce(n.settings, \"{}\")) AS settings\nRETURN\n  n.id AS id,\n  settings.commandToExecute AS commandToExecute",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Custom Script Extensions\n\n## Overview\nLists VM extensions of type **CustomScriptExtension** and the commands they execute. Custom script extensions run arbitrary scripts on virtual machines during or after deployment and can reveal sensitive operations.\n\n## Data Source\nQueries `VMExtension` nodes where `extType` is \"customscriptextension\", parsing the `settings` JSON for the command.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | VM extension resource ID |\n| **commandToExecute** | The command or script that the extension runs |\n\n## Security Relevance\n- **Credential exposure**: Custom scripts may contain hardcoded passwords, API keys, or connection strings in the `commandToExecute` field.\n- **Privileged execution**: Custom script extensions run with SYSTEM/root privileges on the VM—malicious or misconfigured scripts have full control.\n- **Persistence mechanism**: Attackers may install custom script extensions to maintain persistence on compromised VMs.\n- **Audit trail**: Review all commands for unexpected or unauthorized operations.\n"
+        },
+        {
+          "id": "87198dde-fee3-466e-b2bd-b4f24aa703bc",
+          "title": "Domain Join Extensions",
+          "query": "MATCH (n:VMExtension)\nWHERE toLower(n.extType) = 'jsonaddomainextension'\nRETURN\n  n.id AS id,\n  apoc.convert.getJsonProperty(n, \"settings\", \"$.Name\") AS name,\n  apoc.convert.getJsonProperty(n, \"settings\", \"$.OUPath\") AS OUPath,\n  apoc.convert.getJsonProperty(n, \"settings\", \"$.User\") AS user",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Domain Join Extensions\n\n## Overview\nLists VM extensions of type **JsonADDomainExtension**, which automatically join virtual machines to an Active Directory domain. These extensions reveal the AD domain structure and organizational unit (OU) placement.\n\n## Data Source\nQueries `VMExtension` nodes where `extType` is \"jsonaddomainextension\", extracting `Name`, `OUPath`, and `User` from the settings JSON.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | VM extension resource ID |\n| **name** | AD domain name being joined |\n| **OUPath** | Organizational Unit path where the computer object is placed |\n| **user** | The user account used to perform the domain join |\n\n## Security Relevance\n- **Domain join accounts**: The `user` field reveals accounts with domain join privileges—these are potential targets for credential theft.\n- **OU structure**: The `OUPath` reveals the AD organizational structure, which helps attackers understand group policy application and privilege boundaries.\n- **Hybrid identity**: Domain-joined VMs bridge on-premises AD and Azure, creating lateral movement paths between cloud and on-premises environments.\n"
+        },
+        {
+          "id": "a5e54322-45d4-4c56-8e16-600f1e18ef32",
+          "title": "PowerShell DSC Extensions",
+          "query": "MATCH (n:VMExtension)\nWHERE toLower(n.extType) = 'dsc'\nRETURN\n  n.id AS id,\n  apoc.convert.getJsonProperty(n, \"settings\", \"$.configurationFunction\") AS configurationFunction,\n  apoc.convert.getJsonProperty(n, \"settings\", \"$.modulesUrl\") AS modulesUrl,\n  apoc.convert.getJsonProperty(n, \"settings\", \"$.aadJoin\") AS aadJoin,\n  apoc.convert.getJsonProperty(n, \"settings\", \"$.aadJoinPreview\") AS aadJoinPreview",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# PowerShell DSC Extensions\n\n## Overview\nLists VM extensions of type **DSC** (Desired State Configuration). PowerShell DSC automates VM configuration management and can reveal infrastructure details, configuration sources, and AAD join settings.\n\n## Data Source\nQueries `VMExtension` nodes where `extType` is \"dsc\", extracting configuration function, modules URL, and AAD join settings from the settings JSON.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **id** | VM extension resource ID |\n| **configurationFunction** | The DSC configuration function being applied |\n| **modulesUrl** | URL where the DSC module package is hosted |\n| **aadJoin** | Whether Azure AD join is configured |\n| **aadJoinPreview** | Whether AAD join preview features are enabled |\n\n## Security Relevance\n- **Module URLs**: External URLs hosting DSC modules could be targets for supply chain attacks—if an attacker controls the URL, they control the VM configuration.\n- **Configuration functions**: Reveal the desired state of the VM, which may include security-relevant settings (e.g., firewall rules, user accounts).\n- **AAD join**: VMs configured for AAD join have identities in both on-premises AD and Entra ID, creating cross-environment trust relationships.\n"
+        },
+        {
+          "id": "d4b5ce18-d80f-4f56-a138-6d679de3ac40",
+          "title": "VM Run Commands",
+          "query": "MATCH (v:VirtualMachine)-[:HAS_RUN_COMMAND]->(c:VMRunCommand)\nRETURN v.name AS vmName,       \n       c.name AS commandName,        \n       c.script AS commandScript",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# VM Run Commands\n\n## Overview\nLists **Run Commands** configured on virtual machines. Azure VM Run Commands allow executing scripts directly on VMs through the Azure control plane, bypassing network-level access controls.\n\n## Data Source\nQueries `VirtualMachine` nodes linked to `VMRunCommand` nodes via `HAS_RUN_COMMAND`.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **vmName** | Virtual machine name |\n| **commandName** | Name of the run command |\n| **commandScript** | The actual script content |\n\n## Security Relevance\n- **Bypass network controls**: Run Commands execute via the Azure VM agent, not over the network—they work even if NSGs block all inbound traffic.\n- **Script content review**: Examine `commandScript` for hardcoded credentials, destructive operations, or unauthorized changes.\n- **Persistence and backdoors**: Attackers with Azure control plane access can use Run Commands for persistent access without needing network connectivity to the VM.\n- **Audit**: All Run Commands should be reviewed against authorized operations—unexpected commands may indicate compromise.\n"
+        }
+      ]
+    },
+    {
+      "id": "2eeef733-15f8-4e20-9093-1bfb188cd669",
+      "name": "Containers",
+      "cards": [
+        {
+          "id": "e49f7946-458d-4500-829a-587c34244c81",
+          "title": "Container Image Environment Variables",
+          "query": "MATCH (n:ContainerImage)-[:HAS_ENVVAR]-(e:EnvVar)\nRETURN n.name AS containerName,\n       e.name AS envVarName,\n       e.value AS envVarValue,\n       e.secretRef AS envVarRef",
+          "type": "table",
+          "isTransposed": false,
+          "help": "# Container Image Environment Variables\n\n## Overview\nLists **environment variables** configured on container images, including both plaintext values and secret references. Container environment variables often contain configuration details, credentials, and connection strings.\n\n## Data Source\nQueries `ContainerImage` nodes linked to `EnvVar` nodes via `HAS_ENVVAR`.\n\n## Columns\n| Column | Description |\n|--------|-------------|\n| **containerName** | Name of the container image |\n| **envVarName** | Environment variable name |\n| **envVarValue** | Plaintext value of the environment variable (if set directly) |\n| **envVarRef** | Secret reference name (if the value comes from a secret store) |\n\n## Security Relevance\n- **Exposed secrets**: Environment variables with plaintext values (in `envVarValue`) may contain passwords, API keys, connection strings, or tokens. These should use secret references instead.\n- **Secret references**: Variables with `envVarRef` populated are properly sourced from a secret store—verify the referenced secrets are appropriately access-controlled.\n- **Variable naming conventions**: Look for variable names containing keywords like `PASSWORD`, `SECRET`, `KEY`, `TOKEN`, `CONNECTION_STRING` that have plaintext values.\n- **Configuration leakage**: Even non-secret environment variables can reveal internal service URLs, database hostnames, and infrastructure topology.\n"
+        }
+      ]
+    }
+  ],
+  "activeTabId": "2eeef733-15f8-4e20-9093-1bfb188cd669",
+  "exportedAt": "2026-03-30T21:33:50.116Z",
+  "version": "1.0.0"
+}

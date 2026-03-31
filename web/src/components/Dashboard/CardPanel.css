@@ -1,0 +1,33 @@
+/* Global scrollbar styling */
+* {
+    scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+    border-radius: 4px;
+}
+
+*::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+}
+
+/* Ensure Neo4j Design Library buttons integrate properly with theme */
+.n-button {
+    transition: all 0.2s ease;
+}
+
+/* Fix any potential z-index issues with buttons */
+.n-button:focus {
+    z-index: 10;
+}
+
+/* Ensure buttons respect theme transitions */
+.n-button * {
+    transition: inherit;
+}

@@ -1,0 +1,101 @@
+/* Card Editor Dialog Theme Styling */
+
+/* Specific targeting for card editor dialog */
+.card-editor-dialog {
+    background-color: var(--theme-background) !important;
+    border: 1px solid var(--theme-border) !important;
+    color: var(--theme-text) !important;
+}
+
+.card-editor-dialog header,
+.card-editor-dialog main,
+.card-editor-dialog footer {
+    background-color: var(--theme-background) !important;
+    color: var(--theme-text) !important;
+}
+
+.card-editor-dialog header {
+    border-bottom: 1px solid var(--theme-border) !important;
+}
+
+.card-editor-dialog footer {
+    border-top: 1px solid var(--theme-border) !important;
+}
+
+/* Target the dialog container */
+[data-radix-popper-content-wrapper] [role="dialog"] {
+    background-color: var(--theme-background) !important;
+    border: 1px solid var(--theme-border) !important;
+    color: var(--theme-text) !important;
+}
+
+/* Target dialog header */
+[data-radix-popper-content-wrapper] [role="dialog"] header {
+    background-color: var(--theme-background) !important;
+    border-bottom: 1px solid var(--theme-border) !important;
+    color: var(--theme-text) !important;
+}
+
+/* Target dialog content area */
+[data-radix-popper-content-wrapper] [role="dialog"] main {
+    background-color: var(--theme-background) !important;
+    color: var(--theme-text) !important;
+}
+
+/* Target dialog footer/actions */
+[data-radix-popper-content-wrapper] [role="dialog"] footer {
+    background-color: var(--theme-background) !important;
+    border-top: 1px solid var(--theme-border) !important;
+}
+
+/* Alternative targeting for NDL Dialog components */
+.ndl-dialog-overlay {
+    background-color: rgba(0, 0, 0, 0.5) !important;
+}
+
+.ndl-dialog-content {
+    background-color: var(--theme-background) !important;
+    color: var(--theme-text) !important;
+}
+
+.ndl-dialog-header {
+    background-color: var(--theme-background) !important;
+    border-bottom: 1px solid var(--theme-border) !important;
+    color: var(--theme-text) !important;
+}
+
+.ndl-dialog-footer {
+    background-color: var(--theme-background) !important;
+    border-top: 1px solid var(--theme-border) !important;
+}
+
+/* TextInput theme styling within card editor */
+.card-editor-dialog input[type="text"],
+.card-editor-dialog input[type="number"] {
+    background-color: var(--theme-background) !important;
+    border: 1px solid var(--theme-border) !important;
+    color: var(--theme-text) !important;
+}
+
+.card-editor-dialog input[type="text"]:focus,
+.card-editor-dialog input[type="number"]:focus {
+    background-color: var(--theme-background) !important;
+    border-color: var(--theme-primary) !important;
+    color: var(--theme-text) !important;
+    outline: none !important;
+}
+
+/* Target NDL TextInput components specifically */
+.card-editor-dialog .ndl-text-input,
+.card-editor-dialog .ndl-input {
+    background-color: var(--theme-background) !important;
+    border: 1px solid var(--theme-border) !important;
+    color: var(--theme-text) !important;
+}
+
+.card-editor-dialog .ndl-text-input:focus,
+.card-editor-dialog .ndl-input:focus {
+    background-color: var(--theme-background) !important;
+    border-color: var(--theme-primary) !important;
+    color: var(--theme-text) !important;
+}

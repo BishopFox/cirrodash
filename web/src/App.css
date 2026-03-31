@@ -1,0 +1,327 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@100..900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap');
+
+@theme {
+  --color-theme-primary: #406fb5;
+  --color-theme-danger: #dc2626;
+  --color-theme-background: #ffffff;
+  --color-theme-background-light: #f8fafc;
+  --color-theme-border: #e2e8f0;
+  --color-theme-text: #1e293b;
+  --color-theme-text-secondary: #64748b;
+
+  --color-theme-primary-dark: #3b82f6;
+  --color-theme-danger-dark: #ef4444;
+  --color-theme-background-dark: #000000;
+  --color-theme-background-light-dark: #0f1419;
+  --color-theme-border-dark: #1e293b;
+  --color-theme-text-dark: #e1e7ef;
+  --color-theme-text-secondary-dark: #9ca3af;
+}
+
+@variant dark (.dark &);
+
+:root {
+  --theme-primary: var(--color-theme-primary);
+  --theme-danger: var(--color-theme-danger);
+  --theme-background: var(--color-theme-background);
+  --theme-background-light: var(--color-theme-background-light);
+  --theme-border: var(--color-theme-border);
+  --theme-text: var(--color-theme-text);
+  --theme-text-secondary: var(--color-theme-text-secondary);
+
+}
+
+.dark {
+  --theme-primary: var(--color-theme-primary-dark);
+  --theme-danger: var(--color-theme-danger-dark);
+  --theme-background: var(--color-theme-background-dark);
+  --theme-background-light: var(--color-theme-background-light-dark);
+  --theme-border: var(--color-theme-border-dark);
+  --theme-text: var(--color-theme-text-dark);
+  --theme-text-secondary: var(--color-theme-text-secondary-dark);
+}
+
+
+
+/* Ensure NDL Radio labels follow the theme text color */
+.ndl-radio-label-text {
+  color: var(--theme-text) !important;
+}
+
+/* Neo4j Design Library button integration */
+.n-button {
+  transition: all 0.2s ease !important;
+}
+
+/* Fix button focus states to work with theme */
+.n-button:focus,
+.n-button:focus-visible {
+  outline-color: var(--theme-primary);
+  box-shadow: 0 0 0 2px rgba(64, 111, 181, 0.2);
+}
+
+/* Ensure icon buttons integrate well */
+.n-icon-button {
+  color: var(--theme-text-secondary);
+  transition: all 0.2s ease;
+  background-color: transparent !important;
+}
+
+.n-icon-button:hover {
+  color: var(--theme-text);
+  background-color: var(--theme-background-light) !important;
+}
+
+
+
+/* Tooltip styles - ensure white background for all icon button tooltips */
+[role="tooltip"],
+.tooltip,
+.n-tooltip,
+.ndl-tooltip,
+[data-tooltip],
+.tooltip-content,
+.floating-ui-tooltip,
+[aria-describedby] {
+  background-color: white !important;
+  color: #1e293b !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 6px !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+  font-size: 0.875rem !important;
+  padding: 0.5rem 0.75rem !important;
+  z-index: 1000 !important;
+}
+
+/* Target common tooltip arrow/pointer elements */
+[role="tooltip"]::before,
+[role="tooltip"]::after,
+.tooltip::before,
+.tooltip::after,
+.n-tooltip::before,
+.n-tooltip::after,
+.ndl-tooltip::before,
+.ndl-tooltip::after,
+[data-tooltip]::before,
+[data-tooltip]::after,
+.tooltip-content::before,
+.tooltip-content::after,
+.floating-ui-tooltip::before,
+.floating-ui-tooltip::after {
+  border-color: white !important;
+  background-color: white !important;
+}
+
+/* Additional selectors for tooltip arrows positioned with border tricks */
+[role="tooltip"] [data-arrow],
+.tooltip [data-arrow],
+.n-tooltip [data-arrow],
+.ndl-tooltip [data-arrow],
+[data-tooltip] [data-arrow],
+.tooltip-content [data-arrow],
+.floating-ui-tooltip [data-arrow] {
+  background-color: white !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* Custom utility classes for consistent button-like behavior */
+/* @layer components {
+  .btn-custom {
+    @apply px-3 py-1 border border-gray-300 rounded text-sm transition-colors;
+    color: var(--theme-text);
+    background-color: var(--theme-background);
+    border-color: var(--theme-border);
+  }
+
+  .btn-custom:hover {
+    background-color: var(--theme-background-light);
+  }
+
+  .btn-custom:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  .btn-custom-danger {
+    @apply px-3 py-1 border rounded text-sm transition-colors;
+    @apply bg-red-100 text-red-700 hover:bg-red-200 border-red-300;
+    @apply dark:bg-red-900 dark:text-red-200 dark:hover:bg-red-800 dark:border-red-700;
+  }
+
+  .btn-custom-small {
+    @apply px-2 py-1 text-sm;
+  }
+
+  .btn-custom-icon-hover {
+    @apply p-1 rounded transition-colors;
+    background-color: var(--theme-background-light);
+  }
+} */
+
+/* Common nav Tailwind classes */
+.nav-container {
+  @apply w-64 border-r flex flex-col;
+  background-color: var(--theme-background);
+  border-color: var(--theme-border);
+}
+
+.nav-container-rounded {
+  @apply w-64 border-r flex flex-col my-4 rounded-lg;
+  background-color: var(--theme-background);
+  border-color: var(--theme-border);
+  border-right: 1px solid var(--theme-border);
+}
+
+.nav-header-section {
+  @apply p-4 border-b;
+  border-color: var(--theme-border);
+}
+
+.nav-content-area {
+  @apply flex-1 overflow-y-auto p-2;
+}
+
+.nav-item-common {
+  @apply mb-1 rounded-lg transition-colors;
+}
+
+.nav-button-common {
+  @apply w-full text-left p-3 flex items-center justify-between;
+}
+
+/* Common nav component styles */
+.nav-header {
+  padding-bottom: 0.75rem;
+}
+
+.nav-header-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.nav-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.nav-edit-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.nav-button-full {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.nav-button-done {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.nav-item {
+  margin-bottom: 0.25rem;
+  border-radius: 0.5rem;
+  transition: colors 0.2s ease;
+}
+
+.nav-item-content {
+  padding: 0.75rem;
+}
+
+.nav-item-button {
+  flex: 1;
+  text-align: left;
+  padding: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--theme-text);
+}
+
+.nav-item-button.edit-mode {
+  padding-left: 0.25rem;
+}
+
+.nav-item-button.normal-mode {
+  padding-left: 0.75rem;
+}
+
+.nav-drag-handle {
+  flex-shrink: 0;
+  padding: 0.5rem;
+  cursor: move;
+  border-radius: 0.5rem 0 0 0.5rem;
+  transition: background-color 0.2s ease;
+}
+
+.nav-drag-handle:hover {
+  background-color: var(--theme-background-light);
+}
+
+/* Scrollbar styles for theme integration */
+/* Firefox scrollbar support */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-border) var(--theme-background-light);
+}
+
+/* WebKit scrollbar support (Chrome, Safari, Edge) */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--theme-background-light);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--theme-border);
+  border-radius: 4px;
+  transition: background-color 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--theme-text-secondary);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--theme-text);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--theme-background-light);
+}
+
+/* Custom scrollbar for specific containers if needed */
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: var(--theme-primary);
+  opacity: 0.7;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  opacity: 1;
+}
+
+/* Force monospace font for all tables */
+table td {
+  font-family: 'Roboto Mono', 'Noto Sans Mono', monospace !important;
+  font-size: 0.875rem !important;
+}
+
+/* Tailwind will handle reset, but keeping custom properties */
