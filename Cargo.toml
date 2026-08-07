@@ -4,7 +4,7 @@ description = "CirroDash - A dashboard and analysis tool for Cirro"
 edition = "2024"
 name = "cirro-dash"
 repository = "https://github.com/bishopfox/cirrodash"
-version = "1.0.0"
+version = "1.0.1"
 
 [dependencies]
 axum = "0.8"

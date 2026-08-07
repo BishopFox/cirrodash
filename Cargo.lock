@@ -263,7 +263,7 @@ checksum = "579504560394e388085d0c080ea587dfa5c15f7e251b4d5247d1e1a61d1d6928"
 
 [[package]]
 name = "cirro-dash"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "axum",
  "clap",
