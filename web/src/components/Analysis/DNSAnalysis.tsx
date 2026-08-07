@@ -23,8 +23,8 @@ Performs DNS and RDAP checks against verified domains to see if they can be hija
     {
         id: 'federated-identity-credential-domains',
         title: 'Federated Identity Credential Domains',
-        query: `MATCH (a:GraphApplication)-[:FEDERATED_CREDENTIAL]->(n:FederatedIdentityCredential)
-                WITH DISTINCT a, n.issuer AS issuer
+        query: `MATCH (f:FederatedIdentityCredential)-[:AUTHENTICATES]->(a:GraphApplication)
+                WITH DISTINCT a, f.issuer AS issuer
                 ORDER BY a.displayName, a.appId, issuer
                 WITH a, collect(issuer) AS issuers
                 WITH a, issuers ORDER BY a.displayName, a.appId
